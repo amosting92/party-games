@@ -38,7 +38,7 @@ body.projection .arena{height:auto;min-height:0}body.projection .mast h1{font-si
   <div class="arena" id="arena"><canvas id="pool" role="img" aria-label="Ducks racing in a swimming pool with animated cheering fans on the deck"></canvas>
     <div class="flag" id="flag" hidden><span class="eyebrow" id="flagLabel"></span><strong id="flagMain"></strong><p id="flagSub"></p></div>
   </div>
-  <div class="floor"><div class="lead" id="lead">Add 2–24 racers in the Host Desk, or race the six house ducks.</div><button id="start" class="start" type="button">Start race</button></div>
+  <div class="floor"><div class="lead" id="lead">Add your racers in the Host Desk, or race the six house ducks.</div><button id="start" class="start" type="button">Start race</button></div>
   <span class="live-only" id="announce" aria-live="polite"></span>
 </section>
 <aside class="desk" aria-label="Host Desk">
@@ -47,7 +47,7 @@ body.projection .arena{height:auto;min-height:0}body.projection .mast h1{font-si
   <label for="title">Prize or heat name (optional)</label><input id="title" maxlength="75" placeholder="e.g. Noche Buena Basket">
   <label for="duration">Race length</label><select id="duration"><option value="12">12 seconds</option><option value="20" selected>20 seconds</option><option value="30">30 seconds</option></select>
   <label for="entries">Racers · one name or ticket per line</label><textarea id="entries" spellcheck="false" placeholder="Ana · 001&#10;Ben · 002"></textarea>
-  <p class="small">2–24 racers per heat. Paste names or upload Excel, CSV, or TXT. Excel uses the first visible sheet.</p>
+  <p class="small">All saved racers can join one heat. Paste names or upload Excel, CSV, or TXT. Excel uses the first visible sheet.</p>
   <div class="row"><button id="save" type="button">Save racers</button><button id="upload" type="button">Upload list</button><input id="file" type="file" accept=".xlsx,.csv,.tsv,.txt" hidden><button id="cancel" type="button" hidden>Cancel edit</button></div>
   <label class="rules"><input type="checkbox" id="exclude" checked>Exclude winners from later heats</label>
   <p class="status" id="status" role="status"></p>
@@ -64,9 +64,10 @@ const screenKey=/^#projector=([a-f0-9]{32})$/.exec(location.hash)?.[1]||'';
 const screenOnly=Boolean(screenKey);
 let projectorWindow=null, projectorToken='', controlPort=null, screenPort=null;
 let screenRacers=[], screenConnected=false, screenAudio=false, projectorAudio=false, finishAlarm=0;
+let previewNames=[],eligibleCount=0,screenCount=0,lastSharedRound=null,lastScan=-Infinity,leaderScan=null;
 if(screenOnly){document.body.classList.add('projection');document.title='Duck Race | Projector'}
 const colors=['#ffdc68','#ff9b81','#aee689','#69dce2','#dbb9f5','#ffed9c','#f794ba','#82c6ff','#ebc382','#9df1c9','#fbc189','#e8d2ff'];
-const house=['Captain Quack','Mango Splash','DJ Pato','Tala Turbo','Bubbles','Siopao'];const poolKey='party-games-duck-race-v1', MAX=24;
+const house=['Captain Quack','Mango Splash','DJ Pato','Tala Turbo','Bubbles','Siopao'];const poolKey='party-games-duck-race-v1';const CAMERA_SIZE=24,MAP_X=72,MAP_Y=8;
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const norm=s=>String(s??'').trim().replace(/\s+/g,' ');
 const id=s=>norm(s).normalize('NFC').toLocaleLowerCase('en');
@@ -94,7 +95,8 @@ function roster(){
 }
 function update(){
   if(screenOnly){$('phase').textContent={ready:screenConnected?'Ready at the pool':'Waiting for Host Desk',count:'Starting in…',race:'Race in progress',finish:'Heat finished'}[mode];return}
-  const racing=busy(),count=available().length;
+  const racing=busy(),eligible=available(),count=eligible.length;
+  previewNames=eligible.slice(0,CAMERA_SIZE);eligibleCount=count;
   $('sound').textContent=settings.sound?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(settings.sound));
   $('entries').readOnly=!editing;
   $('upload').hidden=Boolean(settings.entries.length);
@@ -114,7 +116,7 @@ function update(){
 }
 function validate(list){
   const clean=list.map(norm).filter(Boolean);
-  if(clean.length<2||clean.length>MAX)throw Error('A heat needs 2 to '+MAX+' racers.');
+  if(clean.length<2)throw Error('A heat needs at least 2 racers.');
   if(clean.some(n=>n.length>100))throw Error('Keep each racer name or ticket to 100 characters.');
   const seen=new Set();for(const n of clean){const k=keyOf(n);if(seen.has(k))throw Error('Duplicate: '+n+'. Give each racer a unique ticket.');seen.add(k)}
   return clean;
@@ -147,8 +149,11 @@ function cheer(loud,delay=0){
   }catch{}
 }
 $('sound').onclick=()=>{settings.sound=!settings.sound;persist();update();soundReady()};
-const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
-function plan(names,seconds,rng=random){
+function raceRandom(){
+ const a=new Uint32Array(8192);let i=a.length;
+ return ()=>{if(i===a.length){crypto.getRandomValues(a);i=0}return a[i++]/4294967296};
+}
+function plan(names,seconds,rng=raceRandom()){
   return names.map((name,i)=>({name,i,hue:colors[i%colors.length],finish:seconds*(.77+.23*rng()),phase:rng()*Math.PI*2,jitter:rng()}));
 }
 function progress(l,seconds){
@@ -156,6 +161,20 @@ function progress(l,seconds){
   return p+.21*p*(1-p)*Math.sin(l.phase+p*(8+l.jitter*3));
 }
 const order=(a,b)=>a.finish-b.finish||a.jitter-b.jitter||a.i-b.i;
+const raceEnd=racers=>racers.reduce((last,r)=>Math.max(last,r.finish),0);
+function scanRace(racers,t){
+ const leaders=[], bins=racers.length>CAMERA_SIZE?new Uint32Array(MAP_X*MAP_Y):null;let finished=0;
+ const better=(r,p,b)=>p>b.p||(p===b.p&&order(r,b.r)<0);
+ for(const r of racers){
+   const pos=progress(r,t);
+   if(t>=r.finish)finished++;
+   if(bins){const x=Math.min(MAP_X-1,Math.max(0,Math.floor(pos*MAP_X)));bins[(r.i%MAP_Y)*MAP_X+x]++}
+   if(leaders.length===CAMERA_SIZE&&!better(r,pos,leaders.at(-1)))continue;
+   let a=0,b=leaders.length;while(a<b){const mid=(a+b)>>1;if(better(r,pos,leaders[mid]))b=mid;else a=mid+1}
+   leaders.splice(a,0,{r,p:pos});if(leaders.length>CAMERA_SIZE)leaders.pop();
+ }
+ return {leaders:leaders.map(v=>v.r),finished,bins};
+}
 function flag(label,title,sub,winner=false){
   $('flagLabel').textContent=label;$('flagMain').textContent=title;$('flagSub').textContent=sub;
   $('flag').classList.toggle('winner',winner);$('flag').hidden=false;
@@ -165,25 +184,26 @@ function start(){
   if(screenOnly||busy()||dirty)return;const names=available();if(names.length<2)return;
   soundReady();let racers;
   try{racers=plan(names,settings.duration)}catch{status('Random draw unavailable. Open the HTML in Chrome.');return}
-  round={racers,start:performance.now()+3000,startsAt:Date.now()+3000,title:settings.title,house:!settings.entries.length};$('lead').textContent=names.length+' ducks at the starting line.';
+  round={racers,finishAfter:raceEnd(racers),start:performance.now()+3000,startsAt:Date.now()+3000,title:settings.title,house:!settings.entries.length};$('lead').textContent=names.length.toLocaleString()+' ducks at the starting line.';leaderScan=null;lastScan=-Infinity;
   mode='count';lastBeat=-1;finishedAt=-Infinity;hideFlag();update();$('announce').textContent='Race starts in three seconds.';
   clearTimeout(finishAlarm);
   const timestamp=round.startsAt;
-  finishAlarm=setTimeout(()=>finishFromClock(timestamp),3000+Math.ceil(Math.max(...racers.map(r=>r.finish))*1000)+40);
+  finishAlarm=setTimeout(()=>finishFromClock(timestamp),3000+Math.ceil(round.finishAfter*1000)+40);
 }
 function finishFromClock(timestamp){
   if(!round||!busy()||round.startsAt!==timestamp)return;
-  const stopAt=round.start+Math.max(...round.racers.map(r=>r.finish))*1000;
+  const stopAt=round.start+round.finishAfter*1000;
   if(performance.now()+35>=stopAt)end(performance.now());
 }
 function end(now){
   if(!round||mode==='finish')return;
-  const places=[...round.racers].sort(order).map(x=>x.name);
+  const ranked=[...round.racers].sort(order),places=ranked.map(x=>x.name);
+  leaderScan={leaders:ranked.slice(0,CAMERA_SIZE),finished:ranked.length,bins:null};
   if(!screenOnly){clearTimeout(finishAlarm);settings.races.push({places,house:round.house,title:round.title,time:new Date().toISOString()})}
   finishedAt=now;mode='finish';persist();update();
   if(screenOnly)screenPort?.postMessage({kind:'finished',startsAt:round.startsAt});
   flag('🏁 Pool champion',places[0],round.title||'First across the finish line',true);
-  $('lead').textContent='Podium: '+places.slice(0,3).map((n,i)=>(i+1)+'. '+n).join('  •  ');$('announce').textContent='Winner: '+places[0]+'.';
+  $('lead').textContent='Podium: '+places.slice(0,3).map((n,i)=>(i+1)+'. '+n).join('  •  ')+'  ·  '+places.length.toLocaleString()+' finished';$('announce').textContent='Winner: '+places[0]+'.';
   cheer(true);[523.25,659.25,783.99].forEach((n,i)=>beep(n,330,.11,'triangle',.08*i));
 }
 function mainloop(now){
@@ -194,17 +214,24 @@ function mainloop(now){
   }
   if(mode==='race'){
     const t=(now-round.start)/1000;
-    if(round.racers.every(r=>t>=r.finish))end(now);
+    if(t>=round.finishAfter)end(now);
     else{
       const beat=Math.floor(t/2.2);
-      if(beat!==lastBeat){lastBeat=beat;if(beat>0)cheer(false);const top=[...round.racers].sort((a,b)=>(progress(b,t)-progress(a,t))||order(a,b))[0];$('lead').textContent='Leading: '+top.name+'   ·   '+round.racers.filter(r=>t>=r.finish).length+' of '+round.racers.length+' finished';}
+      if(beat!==lastBeat){lastBeat=beat;if(beat>0)cheer(false)}
+      if(now-lastScan>=230){
+        lastScan=now;leaderScan=scanRace(round.racers,t);
+        const top=leaderScan.leaders[0],total=round.racers.length;
+        $('lead').textContent='Leading: '+top.name+'  ·  '+leaderScan.finished.toLocaleString()+' of '+total.toLocaleString()+' finished'+(total>CAMERA_SIZE?'  ·  Camera on leaders':'');
+      }
     }
   }
   if(now-lastPaint>=31){paint(now);lastPaint=now}anim=requestAnimationFrame(mainloop);
 }
 function broadcastView(){
   if(screenOnly||!controlPort)return;
-  controlPort.postMessage({kind:'view',mode,round,racers:available(),title:settings.title,eventName:settings.eventName,sound:settings.sound});
+  const roundKey=round?.startsAt??null,newRound=roundKey!==lastSharedRound?round:null;
+  controlPort.postMessage({kind:'view',mode,round:newRound,roundKey,racers:previewNames,count:eligibleCount,title:settings.title,eventName:settings.eventName,sound:settings.sound});
+  lastSharedRound=roundKey;
 }
 function openProjector(){
   if(!screenOnly&&projectorWindow&&!projectorWindow.closed){projectorWindow.focus();return}
@@ -214,7 +241,7 @@ function openProjector(){
     const url=new URL(location.href);url.hash='projector='+projectorToken;
     projectorWindow=window.open(url.href,'_blank');
     if(!projectorWindow){status('Chrome blocked the projector tab. Allow it and click Projector mode again.');return}
-    controlPort?.close();controlPort=null;projectorAudio=false;
+    controlPort?.close();controlPort=null;projectorAudio=false;lastSharedRound=null;
     status('Projector tab opened. Keep this tab for race controls.');
   }catch{status('Could not open the projector. Open this HTML directly in Chrome and try again.')}
 }
@@ -224,14 +251,14 @@ function updateScreenSound(){
 }
 function receiveScreen(view){
   if(view?.kind!=='view')return;
-  screenConnected=true;screenRacers=Array.isArray(view.racers)?view.racers:[];showEvent(view.eventName);
-  if(view.round){
-    if(!round||round.startsAt!==view.round.startsAt){
+  screenConnected=true;screenRacers=Array.isArray(view.racers)?view.racers:[];screenCount=view.count??screenRacers.length;showEvent(view.eventName);
+  if(view.roundKey!==null){
+    if(view.round&&(!round||round.startsAt!==view.round.startsAt)){
       round={...view.round,start:performance.now()+view.round.startsAt-Date.now()};
-      mode='count';lastBeat=-1;finishedAt=-Infinity;hideFlag();
-      $('lead').textContent=round.racers.length+' ducks at the starting line.';
+      mode='count';lastBeat=-1;finishedAt=-Infinity;leaderScan=null;lastScan=-Infinity;hideFlag();
+      $('lead').textContent=round.racers.length.toLocaleString()+' ducks at the starting line.';
       if(view.mode==='finish')end(performance.now());
-    }else if(view.mode==='finish'&&mode!=='finish')end(performance.now());
+    }else if(round?.startsAt===view.roundKey&&view.mode==='finish'&&mode!=='finish')end(performance.now());
   }else{
     round=null;mode='ready';hideFlag();
     $('lead').textContent=view.title?'Next up: '+view.title+' · Start from the Host Desk.':'Ready. Start the race from the Host Desk.';
@@ -250,7 +277,7 @@ function runScreen(){
 }
 if(!screenOnly)window.addEventListener('message',e=>{
   if(!projectorWindow||e.source!==projectorWindow||e.data?.kind!=='duck-projector-ready'||e.data.token!==projectorToken||!e.ports[0])return;
-  controlPort?.close();controlPort=e.ports[0];projectorAudio=false;
+  controlPort?.close();controlPort=e.ports[0];projectorAudio=false;lastSharedRound=null;
   controlPort.onmessage=ev=>{
     const data=ev.data;
     if(data?.kind==='finished')finishFromClock(data.startsAt);
@@ -325,8 +352,9 @@ function paint(now){
   const water=ctx.createLinearGradient(X,Y,B,F);water.addColorStop(0,'#50cde0');water.addColorStop(.5,'#1599b8');water.addColorStop(1,'#07688c');
   box(X,Y,pwld,phld,20,water);
   const startX=X+73, finishX=B-39, course=finishX-startX;
-  const racers=round?.racers??(screenOnly?screenRacers:available()).map((name,i)=>({name,i,hue:colors[i%colors.length]}));
-  const n=Math.max(1,racers.length), lane=phld/n;
+  const total=round?.racers.length??(screenOnly?screenCount:eligibleCount);
+  const shown=round?(total>CAMERA_SIZE?(leaderScan?.leaders??round.racers.slice(0,CAMERA_SIZE)):round.racers):(screenOnly?screenRacers:previewNames).map((name,i)=>({name,i,hue:colors[i%colors.length]}));
+  const n=Math.max(1,shown.length), lane=phld/n;
   ctx.save();ctx.beginPath();ctx.roundRect(X,Y,pwld,phld,20);ctx.clip();
   for(let i=0;i<n;i++){
     const yy=Y+i*lane;if(i%2===0){ctx.fillStyle='#bbfbff16';ctx.fillRect(X,yy,pwld,lane)}
@@ -337,12 +365,12 @@ function paint(now){
   const tile=9;
   for(let k=0;k<Math.ceil(phld/tile);k++)for(let j=0;j<2;j++){ctx.fillStyle=(k+j)%2?'#143742':'#fff7e2';ctx.fillRect(finishX+j*tile,Y+k*tile,tile,tile)}
   const time=mode==='race'||mode==='finish'?(now-round.start)/1000:0;
-  racers.forEach(r=>{
-    const y=Y+(r.i+.5)*lane, s=Math.min(1.43,lane/26), p=mode==='race'||mode==='finish'?progress(r,time):0;
+  shown.forEach((r,visualLane)=>{
+    const y=Y+(visualLane+.5)*lane, s=Math.min(1.43,lane/26), p=mode==='race'||mode==='finish'?progress(r,time):0;
     const x=startX+(course-5)*p+(p===1?8:0), yy=y+Math.min(2.8,lane*.13)*Math.sin(t*6+r.i*.9);
     ctx.fillStyle='#062e40a8';ctx.font='700 '+Math.max(8,Math.min(13,lane*.42))+'px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
     const chars=cw<530?6:10;const name=r.name.length>chars?r.name.slice(0,chars-1)+'…':r.name;ctx.fillText(name,X+5,y,48);
-    duck(x,yy,s,r.hue,r.i+1,t);
+    duck(x,yy,s,r.hue,r.i>998?'·':r.i+1,t);
   });
   ctx.restore();
   ctx.fillStyle='#16353b';ctx.font='900 9px system-ui';ctx.textAlign='center';ctx.fillText('START',startX-10,Y-12);ctx.fillText('FINISH',finishX+8,Y-12);
@@ -360,12 +388,29 @@ function paint(now){
     }
   }
   if(excited&&!motion.matches&&mode!=='count'){for(const [j,word] of ['GO!','QUACK!','GO!'].entries()){const glow=.65+.35*Math.sin(t*4+j*2);ctx.globalAlpha=glow;const x=[W*.22,W*.57,W*.8][j];box(x-24,H-28,48,17,7,'#fff5d3');ctx.font='800 9px system-ui';ctx.fillStyle='#234550';ctx.fillText(word,x,H-16);ctx.globalAlpha=1}}
+  if(total>CAMERA_SIZE)paintOverview(W,total,leaderScan?.bins);
   if(mode==='finish'&&!motion.matches&&now-finishedAt<3600){
     const k=(now-finishedAt)/1000;
     for(let i=0;i<95;i++){const x=W/2+(i%2?1:-1)*(33+(i*37)%410)*k/2,y=78+((i*29)%94)-((i*41)%100)*k+80*k*k;ctx.save();ctx.translate(x,y);ctx.rotate(i+k*3);ctx.fillStyle=colors[i%colors.length];ctx.fillRect(-3,-2,7,4);ctx.restore()}
   }
 }
-const LIMIT_ROWS=20001, LIMIT_COLS=128, LIMIT_BYTES=15*1024*1024;
+function paintOverview(W,total,bins){
+  const start=190,end=W-72,span=end-start;
+  box(30,4,W-60,23,8,'#103742f0');
+  ctx.fillStyle='#fff3d2';ctx.font='800 10px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillText(total.toLocaleString()+' RACERS · FULL FIELD',41,15,137);
+  stroke([[start,15],[end,15]],1,'#f5ffef55');
+  if(bins){
+    const sx=span/MAP_X;
+    for(let y=0;y<MAP_Y;y++)for(let x=0;x<MAP_X;x++){const v=bins[y*MAP_X+x];if(!v)continue;ctx.fillStyle=colors[y%colors.length];ctx.globalAlpha=Math.min(1,.53+v*.08);ctx.fillRect(start+x*sx,8+y*1.8,Math.max(2,sx*.73),1.55)}
+    ctx.globalAlpha=1;
+  }else{
+    const x=mode==='finish'?end:start;
+    for(let y=0;y<MAP_Y;y++){ctx.fillStyle=colors[y%colors.length];ctx.fillRect(x,8+y*1.8,3,1.55)}
+  }
+  stroke([[end,7],[end,23]],1,'#fff6d6');
+}
+const LIMIT_COLS=128, LIMIT_BYTES=15*1024*1024;
 function decodeList(bytes){
   const a=new Uint8Array(bytes);
   if(a[0]===255&&a[1]===254)return new TextDecoder('utf-16le').decode(a);
@@ -375,7 +420,7 @@ function decodeList(bytes){
 function delimited(text, delimiter){
   const out=[];let row=[],field='',quoted=false;
   function cell(){if(row.length>=LIMIT_COLS)throw Error('The file has too many columns. Keep the name and ticket columns only.');row.push(field);field=''}
-  function line(){cell();if(row.some(x=>x.trim())){if(out.length>=LIMIT_ROWS)throw Error('The list is limited to 20,000 entries.');out.push(row)}row=[]}
+  function line(){cell();if(row.some(x=>x.trim())){out.push(row)}row=[]}
   for(let i=0;i<text.length;i++){
     const c=text[i];
     if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++}else quoted=false}else field+=c;continue}
@@ -392,7 +437,6 @@ function textRows(text, ext){
   text=text.replace(/^\uFEFF/,'');
   if(ext==='txt'&&!text.includes('\t')){
     const rows=text.split(/\r\n|\r|\n/).map(s=>[s]).filter(r=>r[0].trim());
-    if(rows.length>LIMIT_ROWS)throw Error('The list is limited to 20,000 entries.');
     return rows;
   }
   const first=text.split(/\r\n|\r|\n/).find(s=>s.trim())||'';
@@ -486,7 +530,7 @@ async function xlsxBook(bytes){
         const typ=c.getAttribute('t'), val=Array.from(c.children).find(x=>x.localName==='v')?.textContent||'';
         row[j]=typ==='s'&&val!==''?(shared[Number(val)]??''):typ==='inlineStr'?xmlFind(c,'t').map(t=>t.textContent).join(''):typ==='e'?'':val;
       }
-      if(row.some(x=>x.trim())){if(out.length>=LIMIT_ROWS)throw Error('The list is limited to 20,000 entries.');out.push(row)}
+      if(row.some(x=>x.trim())){out.push(row)}
     }
     return out;
   }};
