@@ -2,7 +2,7 @@
 
 Two free, self-contained browser games for parties and group events. Play at [partygames.liospov.com](https://partygames.liospov.com), or download the HTML files and open them in a recent Chrome browser to play offline.
 
-- **Duck Race** — edit the event name in the Host Desk, then add all your racers to one heat or try the six house ducks. The projector defaults to the Pack close-up, with larger ducks and overlapping name tags. You can switch to a wide view or a leader close-up. Use **Projector mode** to open a separate tab for the audience and start each heat from the Host Desk.
+- **Duck Race** — edit the event name in the Host Desk, then add all your racers to one heat or try the six house ducks. Set the race length in seconds. The auto camera starts wide, zooms in on the pool at halfway, and follows up to eight finalists near the finish. The first duck across wins immediately. Use **Projector mode** to open a separate tab for the audience and start each heat from the Host Desk.
 - **Paskong Panalo** — edit the event name, add participants and set the prize. The winner must be confirmed present before the adjustable claim timer expires. Drawn entries sit out later draws.
 
 Both games import Excel (.xlsx), CSV, and TXT. Use one name per line for TXT. For worksheets, a first-row header named Name and an optional Ticket column are recommended. Keep tickets with leading zeroes as text.
