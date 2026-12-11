@@ -90,6 +90,8 @@ dialog input[type=checkbox]{width:auto;accent-color:var(--gold);margin-right:.38
     <div class="eyebrow">Host desk</div><h2>Set up the draw</h2>
     <label for="eventName">Event name</label><input id="eventName" maxlength="80" placeholder="Paskong Panalo" autocomplete="off">
     <label for="prize">Current prize</label><input id="prize" maxlength="100" placeholder="e.g. Noche Buena Basket" autocomplete="off">
+    <label for="prizeQueue">Prize queue · one per line (optional)</label><textarea id="prizeQueue" spellcheck="false" maxlength="8000" placeholder="Rice cooker&#10;Noche Buena Basket&#10;Grand prize"></textarea>
+    <p class="muted">A queued prize is reserved when you draw. It is used up only when the winner is confirmed present. A forfeited prize goes back to the top.</p>
     <form id="timerForm">
       <label for="customTimer">Attendance timer (seconds)</label>
       <div class="timer-row"><input type="number" id="customTimer" min="1" max="300" step="1" value="20" required aria-describedby="timerSetting"><button id="setTimer" type="submit">Set timer</button></div>
@@ -134,11 +136,40 @@ const identity=s=>normalize(s).normalize('NFC').toLocaleLowerCase('en');
 const DEFAULT_CLAIM_SECONDS=20, DEFAULT_EVENT='Paskong Panalo';
 function eventTitle(){return normalize(live.eventName||'').slice(0,80)||DEFAULT_EVENT}
 function updateEvent(){document.title=eventTitle()+' | Raffle';$('eventBrand').textContent=eventTitle();if(screen==='ready')$('display').textContent=eventTitle()}
-function initial(){return {entries:[],results:[],prize:'',sound:true,claimSeconds:DEFAULT_CLAIM_SECONDS,eventName:''}}
+function initial(){return {entries:[],results:[],prize:'',sound:true,claimSeconds:DEFAULT_CLAIM_SECONDS,eventName:'',queue:[],nextPrizeId:1}}
 let live=initial(), locked=false, disk=true, busy=false, dirty=false, screen='ready';
-let current=null, audio=null, timer=0, frame=0, attendanceTimer=0;
+let current=null, rollingPrize='', audio=null, timer=0, frame=0, attendanceTimer=0;
 try{const raw=localStorage.getItem(key);if(raw){const s=JSON.parse(raw);if(Array.isArray(s.entries)&&Array.isArray(s.results))live={...initial(),...s}}}catch{disk=false}
 const state=()=>live;
+const serialOf=id=>Number(/^prize-(\d+)$/.exec(String(id??''))?.[1]||0);
+function newQueuePrize(label){
+  const s=state();return {id:'prize-'+s.nextPrizeId++,label};
+}
+function migrateQueue(){
+  const s=state(),raw=Array.isArray(s.queue)?s.queue:[],seen=new Set();
+  let next=Number.isSafeInteger(s.nextPrizeId)&&s.nextPrizeId>0?s.nextPrizeId:1;
+  for(const item of raw)next=Math.max(next,serialOf(item?.id)+1);
+  for(const r of s.results)next=Math.max(next,serialOf(r.queueId)+1);
+  s.nextPrizeId=next;
+  s.queue=[];
+  for(const value of raw){
+    const label=normalize(typeof value==='string'?value:typeof value?.label==='string'?value.label:'').slice(0,100);
+    if(!label)continue;
+    const id=value?.id;
+    const item=serialOf(id)&&!seen.has(id)?{id,label}:newQueuePrize(label);
+    seen.add(item.id);s.queue.push(item);
+  }
+  // Compatibility with a locally saved queue from the earlier standalone preview.
+  for(const r of s.results){
+    if(r.queueId||!r.fromQueue)continue;
+    if(r.pending&&!r.absent){
+      const waiting=s.queue.find(q=>q.label===r.prize)??newQueuePrize(r.prize);
+      if(!s.queue.includes(waiting))s.queue.unshift(waiting);
+      r.queueId=waiting.id;
+    }else if(r.consumed&&!r.absent){r.queueId=newQueuePrize(r.prize).id}
+  }
+}
+migrateQueue();
 const pendingDraw=()=>state().results.find(r=>r.pending&&!r.absent);
 const claimSeconds=r=>r.claimSeconds??10;
 const validTimer=n=>Number.isInteger(n)&&n>=1&&n<=300;
@@ -157,6 +188,27 @@ function persist(){
   if(disk)try{localStorage.setItem(key,JSON.stringify(live))}catch{disk=false}
   $('storage').textContent=disk?'Works offline. The list and results stay in this browser.':'Browser storage is unavailable. Keep this tab open and export your results.';
 }
+function syncQueue(){$('prizeQueue').value=state().queue.map(q=>q.label).join('\n')}
+function setQueue(text){
+  const byLabel=new Map();
+  for(const q of state().queue){const entries=byLabel.get(q.label)||[];entries.push(q);byLabel.set(q.label,entries)}
+  const reused=new Map();
+  state().queue=text.split(/\r\n|\r|\n/).map(normalize).filter(Boolean).map(x=>x.slice(0,100)).slice(0,200).map(label=>{
+    const i=reused.get(label)||0;
+    reused.set(label,i+1);
+    return byLabel.get(label)?.[i]??newQueuePrize(label);
+  });
+}
+function returnQueuedPrize(r){
+  if(!r.queueId)return;
+  const queue=state().queue,index=queue.findIndex(q=>q.id===r.queueId);
+  const item=index>=0?queue.splice(index,1)[0]:{id:r.queueId,label:r.prize};
+  queue.unshift(item);syncQueue();
+}
+function syncPrizeLabel(){
+  const s=state(),name=(screen==='winner'&&current?current.prize:screen==='rolling'?rollingPrize:'')||s.queue[0]?.label||s.prize||'Christmas Raffle';
+  $('prizeLabel').textContent=name;
+}
 function note(text){$('status').textContent=text}
 function show(kind,name='',detail=''){
   screen=kind;
@@ -165,17 +217,18 @@ function show(kind,name='',detail=''){
   $('display').textContent=name||eventTitle();
   $('kicker').textContent={winner:'We have a winner!',rolling:'And the winner is…',ready:'Pamaskong Papremyo',absent:'Winner marked absent'}[kind];
   $('sub').textContent=detail||(pool().length?'Ready when you are, host.':state().entries.length?'All entries have been drawn.':'Add your participants to start the draw.');
+  syncPrizeLabel();
 }
 function update(){
   const s=state(), count=pool().length, pending=pendingDraw();
-  $('prizeLabel').textContent=s.prize||'Christmas Raffle';
+  syncPrizeLabel();
   $('eligible').textContent=count+' eligible';
   const winners=s.results.filter(r=>!r.absent&&!r.pending).length; $('won').textContent=winners+(winners===1?' winner':' winners');
   $('draw').hidden=Boolean(pending);
   $('draw').disabled=busy||dirty||!count||Boolean(pending);
   $('attendance').hidden=!pending;
   $('draw').textContent=busy?'Drawing…':s.results.length?'Draw next winner':'Draw winner';
-  $('hint').textContent=pending?'The host must confirm within '+claimSeconds(pending)+' seconds.':dirty?'Save your entries before drawing.':count?'Press Space to draw.':'No eligible entries to draw.';
+  $('hint').textContent=pending?'The host must confirm within '+claimSeconds(pending)+' seconds.':dirty?'Save your entries before drawing.':count?'Press Space to draw.'+(s.queue.length?' '+s.queue.length+(s.queue.length===1?' prize':' prizes')+' queued.':''):'No eligible entries to draw.';
   $('sound').textContent=live.sound?'Sound on':'Sound off';
   $('sound').setAttribute('aria-pressed',String(live.sound));
   $('save').textContent=locked?'Edit entries':'Save entries';
@@ -183,7 +236,7 @@ function update(){
   $('cancelEdit').disabled=busy;
   $('names').readOnly=locked;
   for(const id of ['prize','names','save','reset'])$(id).disabled=busy;
-  $('prize').disabled=busy||Boolean(pending);
+  $('prize').disabled=busy||Boolean(pending);$('prizeQueue').disabled=busy||Boolean(pending);
   for(const id of ['customTimer','setTimer'])$(id).disabled=busy||Boolean(pending);
   $('timerSetting').textContent='Saved: '+configuredTimer()+' seconds · Applies to the next draw.';
   $('export').disabled=busy||Boolean(pending)||!s.results.length;
@@ -202,7 +255,7 @@ function update(){
 }
 function populate(){
   $('names').value=state().entries.join('\n');
-  $('prize').value=state().prize;$('eventName').value=state().eventName||'';updateEvent();$('customTimer').value=String(configuredTimer());locked=Boolean(state().entries.length);dirty=false;current=null;note('');
+  $('prize').value=state().prize;syncQueue();$('eventName').value=state().eventName||'';updateEvent();$('customTimer').value=String(configuredTimer());locked=Boolean(state().entries.length);dirty=false;current=null;note('');
   const last=state().results.at(-1);
   if(last&&!last.absent){current=last;show('winner',last.name,last.prize)}
   else if(last){showForfeit(last)}
@@ -237,13 +290,15 @@ function draw(){
   if(busy||dirty||pendingDraw())return;
   const p=pool();if(!p.length)return;
   let winner;try{winner=p[chooseIndex(p.length)]}catch{show('ready','Random draw unavailable','Open this file in an up-to-date browser.');return}
-  const record={name:winner,prize:state().prize||'Christmas Raffle',time:new Date().toISOString(),absent:false,claimSeconds:configuredTimer()};
+  const reserved=state().queue[0];
+  const record={name:winner,prize:reserved?.label||state().prize||'Christmas Raffle',queueId:reserved?.id??null,time:new Date().toISOString(),absent:false,claimSeconds:configuredTimer()};
+  rollingPrize=record.prize;
   busy=true;unlock();update();if(document.body.classList.contains('projector'))$('stage').focus();
   const started=performance.now(),duration=reduce.matches?550:5000;
   show('rolling',reduce.matches?'Drawing…':p[0],'Good luck, everyone!');
   function spin(){
     const elapsed=performance.now()-started;
-    if(elapsed>=duration){busy=false;current=record;record.pending=true;record.deadline=Date.now()+record.claimSeconds*1000;state().results.push(record);persist();show('winner',record.name,record.prize);$('announcement').textContent=record.name+' was drawn for '+record.prize+'. Host, confirm attendance within '+claimSeconds(record)+' seconds.';update();tickAttendance();confetti();[523.25,659.25,783.99,1046.5].forEach((n,i)=>tone(n,280,.11,'sine',i*.09));return}
+    if(elapsed>=duration){busy=false;current=record;rollingPrize='';record.pending=true;record.deadline=Date.now()+record.claimSeconds*1000;state().results.push(record);persist();show('winner',record.name,record.prize);$('announcement').textContent=record.name+' was drawn for '+record.prize+'. Host, confirm attendance within '+claimSeconds(record)+' seconds.';update();tickAttendance();confetti();[523.25,659.25,783.99,1046.5].forEach((n,i)=>tone(n,280,.11,'sine',i*.09));return}
     if(!reduce.matches){const candidate=p[Math.floor(Math.random()*p.length)];show('rolling',candidate,'Good luck, everyone!')}
     tone(74+30*elapsed/duration,95,.13,'triangle');
     timer=setTimeout(spin,reduce.matches?130:55+185*(elapsed/duration)**2);
@@ -268,10 +323,12 @@ function showForfeit(r){
 }
 function forfeit(r,reason){
   if(r.absent||!state().results.includes(r))return;
-  if(r.pending){clearTimeout(attendanceTimer);r.pending=false}
+  const pending=Boolean(r.pending);
+  if(pending){clearTimeout(attendanceTimer);r.pending=false}
   r.absent=true;r.reason=reason;
+  if(r.queueId&&(pending||r.consumed)){returnQueuedPrize(r);r.consumed=false}
   if(state().results.at(-1)===r){
-    current=null;state().prize=r.prize;$('prize').value=r.prize;
+    current=null;if(!r.queueId){state().prize=r.prize;$('prize').value=r.prize}
     showForfeit(r);
   }
   const msg=r.name+(reason==='timeout'?' forfeited the prize: not confirmed within '+claimSeconds(r)+' seconds.':' marked absent.');
@@ -290,6 +347,10 @@ function confirmPresent(){
   const r=pendingDraw();if(!r)return;
   if(!(r.deadline>Date.now())){forfeit(r,'timeout');return}
   clearTimeout(attendanceTimer);r.pending=false;
+  if(r.queueId){
+    const i=state().queue.findIndex(q=>q.id===r.queueId);
+    if(i>=0){state().queue.splice(i,1);r.consumed=true;syncQueue()}
+  }
   persist();update();note(r.name+' confirmed present.');$('announcement').textContent=r.name+' confirmed present.';
 }
 function absent(r){
@@ -341,6 +402,10 @@ $('sound').onclick=()=>{live.sound=!live.sound;persist();update();unlock()};
 $('project').onclick=projector;$('exit').onclick=projector;$('draw').onclick=draw;
 $('save').onclick=editOrSave;$('cancelEdit').onclick=cancelEdit;$('reset').onclick=reset;$('export').onclick=exportResults;
 $('names').addEventListener('input',()=>{dirty=$('names').value!==state().entries.join('\n');note(dirty?'Unsaved entries. Click Save entries.':'');update()});
+$('prizeQueue').addEventListener('input',()=>{
+  if(busy||pendingDraw())return;
+  setQueue($('prizeQueue').value);persist();update();
+});
 $('prize').addEventListener('input',()=>{state().prize=normalize($('prize').value);persist();if(current&&screen==='winner')show('ready');update()});
 document.addEventListener('keydown',e=>{if($('importDialog').open||$('actionDialog').open)return;if(e.key==='Escape'&&document.body.classList.contains('projector')&&!document.fullscreenElement){projector();return}if(e.code==='Space'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target.closest?.('input,textarea,select,button,a,[contenteditable]')){e.preventDefault();draw()}});
 persist();populate();
