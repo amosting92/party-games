@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>Duck Race</title>
+<style>
+:root{--deep:#09202a;--panel:#11313c;--line:#9be4df36;--white:#fff9e9;--muted:#b5d8d7;--yellow:#ffda69;--mint:#9beadb;--coral:#ffb4a0}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:radial-gradient(ellipse at 28% 0,#1c4350 0,#09202a 55%);color:var(--white);font:15px/1.45 system-ui,sans-serif}button,input,select,textarea{font:inherit}
+button{border:1px solid var(--line);color:var(--white);background:#1a4551;padding:.56rem .87rem;border-radius:10px;font-weight:700;cursor:pointer}button:hover:not(:disabled){background:#26606b}button:disabled{opacity:.48;cursor:not-allowed}:focus-visible{outline:3px solid #ffdf78;outline-offset:3px}
+header,main,footer{max-width:1540px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,3vw,44px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:-.025em;font-size:1.12rem}.badge{border-radius:12px;background:var(--yellow);color:#152b30;width:35px;height:35px;display:grid;place-items:center}
+.eyebrow{display:block;color:var(--mint);font-size:.66rem;line-height:1.2;letter-spacing:.19em;text-transform:uppercase;font-weight:800}.toolbar{display:flex;flex-wrap:wrap;gap:7px}
+main{padding:0 clamp(12px,3vw,44px) 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,305px);gap:14px;align-items:start}
+.stage,.desk{border:1px solid var(--line);border-radius:17px;background:#0d2832;overflow:hidden}
+.stage:focus{outline:none}.mast{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 17px;background:linear-gradient(100deg,#17444f,#12323d);min-height:76px}
+.mast h1{overflow-wrap:anywhere;font:900 clamp(1.32rem,3.1vw,2.65rem)/.99 system-ui,sans-serif;letter-spacing:-.06em;margin:4px 0 0;text-wrap:balance}.race-pill{color:#1c3438;background:#a2eadb;border-radius:999px;padding:.38rem .6rem;font-size:.69rem;font-weight:850;white-space:nowrap}
+.arena{position:relative;isolation:isolate;height:clamp(330px,52vw,580px);background:#d7c7a9;overflow:hidden}.arena canvas{width:100%;height:100%;display:block}
+.flag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(84%,660px);background:#082f3bdc;border:1px solid #b0e9df99;border-radius:21px;padding:clamp(12px,3vw,28px);text-align:center;box-shadow:0 18px 55px #00303e8a;pointer-events:none}.flag .eyebrow{color:var(--yellow)}
+.flag strong{display:block;font-size:clamp(2.35rem,8vw,6.75rem);line-height:1;letter-spacing:-.065em;color:var(--white);overflow-wrap:anywhere;text-wrap:balance}.flag.winner strong{font-size:clamp(1.65rem,5.8vw,5.15rem);color:var(--yellow)}.flag p{margin:7px 0 0;color:var(--muted);font-size:clamp(.73rem,1.6vw,1.15rem)}
+.floor{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;min-height:70px}.lead{color:var(--muted);font-size:.84rem;overflow-wrap:anywhere}.lead strong{color:var(--white)}.start{background:var(--yellow);color:#142a2f;padding:.66rem 1rem;white-space:nowrap}.start:hover:not(:disabled){background:#ffe798}
+.desk{padding:13px 14px}.desk h2{font:800 1.37rem/1.15 system-ui;margin:4px 0 11px;letter-spacing:-.035em}
+label{display:block;color:var(--muted);font-size:.76rem;margin:9px 0 4px}textarea,input,select{width:100%;color:var(--white);background:#0a222a;border:1px solid #b0e9df54;border-radius:8px;padding:.45rem .58rem}textarea{min-height:88px;max-height:210px;resize:vertical}textarea[readonly]{color:var(--muted);background:#102b34}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:7px 0}.row button{font-size:.74rem;padding:.44rem .55rem}.rules{display:flex;gap:7px;align-items:center}.rules input{width:auto;accent-color:#ffda69}
+.small,.status{font-size:.74rem;color:var(--muted);margin:7px 0;overflow-wrap:anywhere}.status{min-height:1em;color:var(--yellow)}
+.log{border-top:1px solid var(--line);margin-top:10px;padding-top:9px}.log h2{font-size:1.05rem;margin-bottom:4px}.podium{margin:0;padding-left:1.3rem}.podium li{padding:2px 0;overflow-wrap:anywhere}.podium b{color:var(--yellow)}
+footer{padding:0 clamp(12px,3vw,44px) 12px;font-size:.72rem;color:var(--muted)}
+dialog{width:min(470px,calc(100% - 30px));background:#12303c;color:var(--white);border:1px solid var(--mint);border-radius:12px;padding:18px}dialog::backdrop{background:#06131cdd}dialog h2{margin:0}
+#screenFull,#screenSound{display:none}body.projection #screenFull,body.projection #screenSound{display:inline-block}body.projection .mast .row{justify-content:flex-end}.live-only{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+body.projection header,body.projection aside,body.projection footer{display:none}body.projection main{display:block;max-width:none;padding:0}body.projection .stage{border:0;border-radius:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100svh}
+body.projection .arena{height:auto;min-height:0}body.projection .mast h1{font-size:clamp(1.5rem,4vw,3.45rem)}body.projection .floor{min-height:48px}body.projection #start{display:none}
+@media(max-width:830px){main{grid-template-columns:1fr}.arena{height:clamp(300px,69vw,470px)}header{align-items:flex-start}}
+@media(max-width:420px){.brand{font-size:.94rem}.badge{display:none}.toolbar button{font-size:.72rem;padding:.42rem .52rem}.floor,.mast{padding-inline:11px}}
+</style>
+</head><body>
+<header><div class="brand"><span class="badge" aria-hidden="true">🦆</span><div><span class="eyebrow">Pool Party · Host Desk</span><span id="eventBrand">Duck Race</span></div></div><div class="toolbar"><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="projector" type="button">Projector mode</button></div></header>
+<main>
+<section class="stage" id="stage" tabindex="-1" aria-label="Duck race projection">
+  <div class="mast"><div><span class="eyebrow">Duck Race · Pool Party</span><h1 id="eventTitle">Duck Race</h1></div><div class="row"><span class="race-pill" id="phase">Ready at the pool</span><button id="screenSound" type="button" aria-pressed="false">Enable sound</button><button id="screenFull" type="button">Full screen</button></div></div>
+  <div class="arena" id="arena"><canvas id="pool" role="img" aria-label="Ducks racing in a swimming pool with animated cheering fans on the deck"></canvas>
+    <div class="flag" id="flag" hidden><span class="eyebrow" id="flagLabel"></span><strong id="flagMain"></strong><p id="flagSub"></p></div>
+  </div>
+  <div class="floor"><div class="lead" id="lead">Add 2–24 racers in the Host Desk, or race the six house ducks.</div><button id="start" class="start" type="button">Start race</button></div>
+  <span class="live-only" id="announce" aria-live="polite"></span>
+</section>
+<aside class="desk" aria-label="Host Desk">
+  <span class="eyebrow">Host desk</span><h2>Set up the race</h2>
+  <label for="eventName">Event name</label><input id="eventName" maxlength="80" placeholder="Duck Race" autocomplete="off">
+  <label for="title">Prize or heat name (optional)</label><input id="title" maxlength="75" placeholder="e.g. Noche Buena Basket">
+  <label for="duration">Race length</label><select id="duration"><option value="12">12 seconds</option><option value="20" selected>20 seconds</option><option value="30">30 seconds</option></select>
+  <label for="entries">Racers · one name or ticket per line</label><textarea id="entries" spellcheck="false" placeholder="Ana · 001&#10;Ben · 002"></textarea>
+  <p class="small">2–24 racers per heat. Paste names or upload Excel, CSV, or TXT. Excel uses the first visible sheet.</p>
+  <div class="row"><button id="save" type="button">Save racers</button><button id="upload" type="button">Upload list</button><input id="file" type="file" accept=".xlsx,.csv,.tsv,.txt" hidden><button id="cancel" type="button" hidden>Cancel edit</button></div>
+  <label class="rules"><input type="checkbox" id="exclude" checked>Exclude winners from later heats</label>
+  <p class="status" id="status" role="status"></p>
+  <section class="log"><h2>Last podium</h2><p class="small" id="empty">Finish a race to see the top three.</p><ol class="podium" id="podium"></ol>
+  <div class="row"><button id="export" type="button" disabled>Export results</button><button id="reset" type="button">Reset race</button></div></section>
+</aside>
+</main>
+<footer>Runs offline. Start the race from the Host Desk. Projector mode opens a separate Chrome tab.</footer>
+<dialog id="confirm" aria-labelledby="resetTitle"><h2 id="resetTitle">Reset Duck Race?</h2><p class="small">This clears the saved racers, prize name, and results on this device.</p><div class="row"><button id="no" type="button" autofocus>Cancel</button><button id="yes" type="button">Reset</button></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const screenKey=/^#projector=([a-f0-9]{32})$/.exec(location.hash)?.[1]||'';
+const screenOnly=Boolean(screenKey);
+let projectorWindow=null, projectorToken='', controlPort=null, screenPort=null;
+let screenRacers=[], screenConnected=false, screenAudio=false, projectorAudio=false, finishAlarm=0;
+if(screenOnly){document.body.classList.add('projection');document.title='Duck Race | Projector'}
+const colors=['#ffdc68','#ff9b81','#aee689','#69dce2','#dbb9f5','#ffed9c','#f794ba','#82c6ff','#ebc382','#9df1c9','#fbc189','#e8d2ff'];
+const house=['Captain Quack','Mango Splash','DJ Pato','Tala Turbo','Bubbles','Siopao'];const poolKey='party-games-duck-race-v1', MAX=24;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const norm=s=>String(s??'').trim().replace(/\s+/g,' ');
+const id=s=>norm(s).normalize('NFC').toLocaleLowerCase('en');
+const DEFAULT_EVENT='Duck Race';
+const fresh=()=>({entries:[],races:[],title:'',eventName:'',duration:20,exclude:true,sound:true});
+function showEvent(value){
+  const title=norm(value).slice(0,80)||DEFAULT_EVENT;
+  $('eventTitle').textContent=title;$('eventBrand').textContent=title;
+  document.title=title+(screenOnly?' | Projector':'');
+}
+let settings=fresh(),storage=true,editing=false,dirty=false,mode='ready',round=null,anim=0,finishedAt=-Infinity,lastPaint=-Infinity;
+if(!screenOnly)try{const s=JSON.parse(localStorage.getItem(poolKey)||'null');if(s&&Array.isArray(s.entries)&&Array.isArray(s.races))settings={...fresh(),...s}}catch{storage=false}
+function persist(){if(screenOnly)return;if(storage)try{localStorage.setItem(poolKey,JSON.stringify(settings))}catch{storage=false}if(!storage)document.querySelector('footer').textContent='Browser storage isn’t available. Keep this tab open and export results before closing.'}
+function status(s){$('status').textContent=s}
+const busy=()=>mode==='count'||mode==='race';
+const keyOf=n=>{const i=n.lastIndexOf(' · ');return i>0?'ticket:'+id(n.slice(i+3)):'name:'+id(n)};
+function available(){
+  if(!settings.entries.length)return house;
+  if(!settings.exclude)return settings.entries;
+  const won=new Set(settings.races.filter(r=>!r.house).map(r=>keyOf(r.places[0])));
+  return settings.entries.filter(n=>!won.has(keyOf(n)));
+}
+function roster(){
+  $('entries').value=settings.entries.join('\n');$('title').value=settings.title;$('eventName').value=settings.eventName;showEvent(settings.eventName);$('duration').value=String(settings.duration);$('exclude').checked=settings.exclude;editing=!settings.entries.length;dirty=false;
+}
+function update(){
+  if(screenOnly){$('phase').textContent={ready:screenConnected?'Ready at the pool':'Waiting for Host Desk',count:'Starting in…',race:'Race in progress',finish:'Heat finished'}[mode];return}
+  const racing=busy(),count=available().length;
+  $('sound').textContent=settings.sound?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(settings.sound));
+  $('entries').readOnly=!editing;
+  $('upload').hidden=Boolean(settings.entries.length);
+  $('cancel').hidden=!editing||!settings.entries.length;
+  $('save').textContent=editing?'Save racers':'Edit racers';
+  for(const k of ['title','duration','entries','upload','save','cancel','exclude','reset'])$(k).disabled=racing;
+  $('export').disabled=racing||!settings.races.length;
+  $('start').disabled=racing||dirty||count<2;
+  $('start').textContent=racing?'Racing…':mode==='finish'?'Race again':'Start race';
+  $('phase').textContent={ready:'Ready at the pool',count:'Starting in…',race:'Race in progress',finish:'Heat finished'}[mode];
+  if(mode==='ready'){
+    $('lead').textContent=dirty?'Save your racers before the start.':!settings.entries.length?'No list yet. Start with 6 house ducks, or add your racers.':count<2?'Fewer than 2 eligible racers. Add racers or reset the results.':count+' racers ready'+(settings.exclude?' · Past winners sit out.':'.');
+  }
+  const last=settings.races.at(-1),podium=$('podium');podium.replaceChildren();$('empty').hidden=Boolean(last);
+  if(last)for(const [i,n] of last.places.slice(0,3).entries()){const li=document.createElement('li'),b=document.createElement(i===0?'b':'span');b.textContent=n;li.append(b);podium.append(li)}
+  broadcastView();
+}
+function validate(list){
+  const clean=list.map(norm).filter(Boolean);
+  if(clean.length<2||clean.length>MAX)throw Error('A heat needs 2 to '+MAX+' racers.');
+  if(clean.some(n=>n.length>100))throw Error('Keep each racer name or ticket to 100 characters.');
+  const seen=new Set();for(const n of clean){const k=keyOf(n);if(seen.has(k))throw Error('Duplicate: '+n+'. Give each racer a unique ticket.');seen.add(k)}
+  return clean;
+}
+function saveRacers(list){
+  settings.entries=validate(list);roster();persist();if(!busy()){mode='ready';round=null;hideFlag()}update();status(settings.entries.length+' racers saved.');
+}
+function toggleEdit(){
+  if(!editing){editing=true;update();$('entries').focus();return}
+  try{saveRacers($('entries').value.split(/\r\n|\r|\n/))}catch(e){status(e.message)}
+}
+function cancelEdit(){roster();update();status('Edits discarded.')}
+$('save').onclick=toggleEdit;$('cancel').onclick=cancelEdit;
+$('entries').addEventListener('input',()=>{dirty=$('entries').value!==settings.entries.join('\n');update()});
+$('eventName').addEventListener('input',()=>{if(screenOnly)return;settings.eventName=norm($('eventName').value).slice(0,80);showEvent(settings.eventName);persist();broadcastView()});
+$('title').addEventListener('input',()=>{settings.title=norm($('title').value);persist();broadcastView()});
+$('duration').addEventListener('change',()=>{settings.duration=Number($('duration').value);persist()});
+$('exclude').addEventListener('change',()=>{settings.exclude=$('exclude').checked;persist();update()});
+let audio=null,lastBeat=-1;
+const canSound=()=>screenOnly?screenAudio:settings.sound&&!projectorAudio;
+function soundReady(){if(!canSound())return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=audio||new C();if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}}
+function beep(f,ms,gain,type='sine',delay=0){if(!canSound()||!audio||audio.state!=='running')return;try{const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(gain,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+ms/1000+.03)}catch{}}
+function cheer(loud,delay=0){
+  if(!canSound()||!audio||audio.state!=='running')return;
+  try{
+    const t=audio.currentTime+delay,seconds=loud ? .8 : .32,buf=audio.createBuffer(1,Math.round(audio.sampleRate*seconds),audio.sampleRate),a=buf.getChannelData(0);
+    let smooth=0;for(let i=0;i<a.length;i++){smooth=(smooth+.24*(Math.random()*2-1))/1.24;a[i]=smooth*(.77+.23*Math.sin(i/(38+9*Math.sin(i/2000))))}
+    const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),vol=audio.createGain();src.buffer=buf;filter.type='bandpass';filter.frequency.value=loud?650:890;filter.Q.value=.6;vol.gain.setValueAtTime(.001,t);vol.gain.exponentialRampToValueAtTime(loud ? .48 : .19,t+.06);vol.gain.exponentialRampToValueAtTime(.001,t+seconds);src.connect(filter);filter.connect(vol);vol.connect(audio.destination);src.start(t);
+    if(loud){beep(568,290,.046,'triangle',delay);beep(810,310,.05,'triangle',delay+.12)}
+  }catch{}
+}
+$('sound').onclick=()=>{settings.sound=!settings.sound;persist();update();soundReady()};
+const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+function plan(names,seconds,rng=random){
+  return names.map((name,i)=>({name,i,hue:colors[i%colors.length],finish:seconds*(.77+.23*rng()),phase:rng()*Math.PI*2,jitter:rng()}));
+}
+function progress(l,seconds){
+  const p=Math.max(0,Math.min(1,seconds/l.finish));
+  return p+.21*p*(1-p)*Math.sin(l.phase+p*(8+l.jitter*3));
+}
+const order=(a,b)=>a.finish-b.finish||a.jitter-b.jitter||a.i-b.i;
+function flag(label,title,sub,winner=false){
+  $('flagLabel').textContent=label;$('flagMain').textContent=title;$('flagSub').textContent=sub;
+  $('flag').classList.toggle('winner',winner);$('flag').hidden=false;
+}
+function hideFlag(){$('flag').hidden=true}
+function start(){
+  if(screenOnly||busy()||dirty)return;const names=available();if(names.length<2)return;
+  soundReady();let racers;
+  try{racers=plan(names,settings.duration)}catch{status('Random draw unavailable. Open the HTML in Chrome.');return}
+  round={racers,start:performance.now()+3000,startsAt:Date.now()+3000,title:settings.title,house:!settings.entries.length};$('lead').textContent=names.length+' ducks at the starting line.';
+  mode='count';lastBeat=-1;finishedAt=-Infinity;hideFlag();update();$('announce').textContent='Race starts in three seconds.';
+  clearTimeout(finishAlarm);
+  const timestamp=round.startsAt;
+  finishAlarm=setTimeout(()=>finishFromClock(timestamp),3000+Math.ceil(Math.max(...racers.map(r=>r.finish))*1000)+40);
+}
+function finishFromClock(timestamp){
+  if(!round||!busy()||round.startsAt!==timestamp)return;
+  const stopAt=round.start+Math.max(...round.racers.map(r=>r.finish))*1000;
+  if(performance.now()+35>=stopAt)end(performance.now());
+}
+function end(now){
+  if(!round||mode==='finish')return;
+  const places=[...round.racers].sort(order).map(x=>x.name);
+  if(!screenOnly){clearTimeout(finishAlarm);settings.races.push({places,house:round.house,title:round.title,time:new Date().toISOString()})}
+  finishedAt=now;mode='finish';persist();update();
+  if(screenOnly)screenPort?.postMessage({kind:'finished',startsAt:round.startsAt});
+  flag('🏁 Pool champion',places[0],round.title||'First across the finish line',true);
+  $('lead').textContent='Podium: '+places.slice(0,3).map((n,i)=>(i+1)+'. '+n).join('  •  ');$('announce').textContent='Winner: '+places[0]+'.';
+  cheer(true);[523.25,659.25,783.99].forEach((n,i)=>beep(n,330,.11,'triangle',.08*i));
+}
+function mainloop(now){
+  if(mode==='count'){
+    const n=Math.ceil((round.start-now)/1000);
+    if(n>0&&n!==lastBeat){lastBeat=n;flag('Ducks to the starting line',String(n),round.title||'Get ready in the stands');beep(400,170,.09,'triangle')}
+    if(n<=0){hideFlag();beep(790,230,.12,'triangle');cheer(true,.05);mode='race';lastBeat=-1;update()}
+  }
+  if(mode==='race'){
+    const t=(now-round.start)/1000;
+    if(round.racers.every(r=>t>=r.finish))end(now);
+    else{
+      const beat=Math.floor(t/2.2);
+      if(beat!==lastBeat){lastBeat=beat;if(beat>0)cheer(false);const top=[...round.racers].sort((a,b)=>(progress(b,t)-progress(a,t))||order(a,b))[0];$('lead').textContent='Leading: '+top.name+'   ·   '+round.racers.filter(r=>t>=r.finish).length+' of '+round.racers.length+' finished';}
+    }
+  }
+  if(now-lastPaint>=31){paint(now);lastPaint=now}anim=requestAnimationFrame(mainloop);
+}
+function broadcastView(){
+  if(screenOnly||!controlPort)return;
+  controlPort.postMessage({kind:'view',mode,round,racers:available(),title:settings.title,eventName:settings.eventName,sound:settings.sound});
+}
+function openProjector(){
+  if(!screenOnly&&projectorWindow&&!projectorWindow.closed){projectorWindow.focus();return}
+  try{
+    const bytes=crypto.getRandomValues(new Uint8Array(16));
+    projectorToken=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    const url=new URL(location.href);url.hash='projector='+projectorToken;
+    projectorWindow=window.open(url.href,'_blank');
+    if(!projectorWindow){status('Chrome blocked the projector tab. Allow it and click Projector mode again.');return}
+    controlPort?.close();controlPort=null;projectorAudio=false;
+    status('Projector tab opened. Keep this tab for race controls.');
+  }catch{status('Could not open the projector. Open this HTML directly in Chrome and try again.')}
+}
+function updateScreenSound(){
+  $('screenSound').textContent=screenAudio?'Mute sound':'Enable sound';
+  $('screenSound').setAttribute('aria-pressed',String(screenAudio));
+}
+function receiveScreen(view){
+  if(view?.kind!=='view')return;
+  screenConnected=true;screenRacers=Array.isArray(view.racers)?view.racers:[];showEvent(view.eventName);
+  if(view.round){
+    if(!round||round.startsAt!==view.round.startsAt){
+      round={...view.round,start:performance.now()+view.round.startsAt-Date.now()};
+      mode='count';lastBeat=-1;finishedAt=-Infinity;hideFlag();
+      $('lead').textContent=round.racers.length+' ducks at the starting line.';
+      if(view.mode==='finish')end(performance.now());
+    }else if(view.mode==='finish'&&mode!=='finish')end(performance.now());
+  }else{
+    round=null;mode='ready';hideFlag();
+    $('lead').textContent=view.title?'Next up: '+view.title+' · Start from the Host Desk.':'Ready. Start the race from the Host Desk.';
+  }
+  update();
+}
+function runScreen(){
+  const opener=window.opener;
+  update();
+  flag('Projector view','Waiting for Host Desk','Open Projector mode from the Duck Race tab.');
+  $('lead').textContent='The race is controlled from the Host Desk.';
+  if(!opener)return;
+  const link=new MessageChannel();screenPort=link.port1;screenPort.onmessage=e=>receiveScreen(e.data);
+  opener.postMessage({kind:'duck-projector-ready',token:screenKey},'*',[link.port2]);
+  window.addEventListener('pagehide',()=>screenPort?.postMessage({kind:'leaving'}));
+}
+if(!screenOnly)window.addEventListener('message',e=>{
+  if(!projectorWindow||e.source!==projectorWindow||e.data?.kind!=='duck-projector-ready'||e.data.token!==projectorToken||!e.ports[0])return;
+  controlPort?.close();controlPort=e.ports[0];projectorAudio=false;
+  controlPort.onmessage=ev=>{
+    const data=ev.data;
+    if(data?.kind==='finished')finishFromClock(data.startsAt);
+    if(data?.kind==='audio')projectorAudio=data.enabled===true;
+    if(data?.kind==='leaving'){projectorAudio=false;controlPort?.close();controlPort=null}
+  };
+  status('Projector connected. Start the race here.');broadcastView();
+});
+$('start').onclick=start;$('projector').onclick=openProjector;
+$('screenFull').onclick=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen?.()}catch{}
+};
+$('screenSound').onclick=()=>{
+  if(!screenOnly)return;
+  screenAudio=!screenAudio;updateScreenSound();soundReady();
+  screenPort?.postMessage({kind:'audio',enabled:screenAudio});
+};
+document.addEventListener('fullscreenchange',()=>{$('screenFull').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
+document.addEventListener('keydown',e=>{
+  if(screenOnly||$('confirm').open)return;
+  if(e.code==='Space'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.target.closest?.('input,textarea,button,select,a,[contenteditable]')){e.preventDefault();start()}
+});
+$('reset').onclick=()=>{if(!busy())$('confirm').showModal()};
+$('no').onclick=()=>$('confirm').close();
+$('yes').onclick=()=>{if(busy())return;settings={...fresh(),sound:settings.sound,duration:settings.duration,eventName:settings.eventName};mode='ready';round=null;hideFlag();$('confirm').close();roster();persist();update();status('Race and results cleared.')};
+function csv(s){s=String(s);if(/^\s*[=+\-@\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+$('export').onclick=()=>{
+  const rows=[['Heat','Prize','Place','Racer','Race type','Time (UTC)']];
+  settings.races.forEach((r,i)=>r.places.forEach((n,p)=>rows.push([i+1,r.title,p+1,n,r.house?'House ducks':'Participant race',r.time])));
+  const uri=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(csv).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=uri;a.download='duck-race-results.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(uri),2000);
+};
+const canvas=$('pool'), ctx=canvas.getContext('2d');
+const skin=['#f5ad7b','#885743','#cb865c','#fad5a1','#aa684f'];
+function oval(x,y,rx,ry,col){ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function box(x,y,w,h,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function stroke(points,width,color){ctx.lineWidth=width;ctx.strokeStyle=color;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...points[0]);for(const p of points.slice(1))ctx.lineTo(...p);ctx.stroke()}
+function stick(x,y,k,sec,power,side){
+  const phase=k*1.66, bounce=Math.sin(sec*(power?8:1.7)+phase), up=power?(12+bounce*7):7+bounce*2;
+  const top=y+(power?bounce*2:0), face=skin[k%skin.length],c=colors[(k*7)%colors.length];
+  oval(x,top+8,10,3,'#40593f30');
+  stroke([[x-5,top+6],[x-2,top],[x+1,top+5]],2,'#405660');
+  stroke([[x+2,top+5],[x+5,top+6]],2,'#405660');
+  stroke([[x-5,top-7],[x-9,top-8],[x-12,top-up]],2.6,face);
+  stroke([[x+5,top-7],[x+9,top-10],[x+12,top-up]],2.6,face);
+  box(x-6,top-10,12,12,4,c);
+  oval(x,top-13,5.5,5.7,face);oval(x+(side?1:-1),top-14.4,5.5,3.1,k%3===0?'#223846':c);
+  if(k%8===2){const pole=top-18-bounce*3;stroke([[x+11,top-up],[x+11,pole-5]],1,'#5d5850');ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x+11,pole-8);ctx.lineTo(x+23,pole-4);ctx.lineTo(x+11,pole);ctx.fill()}
+}
+function duck(x,y,s,c,n,t){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  oval(-22,8,13,2,'#b9f9efbb');oval(-14,12,17,1.7,'#d0fdf391');oval(-2,12,24,4.9,'#004d6e42');
+  ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-19,-2);ctx.quadraticCurveTo(-26,-6,-21,-10);ctx.quadraticCurveTo(-18,-7,-9,-6);ctx.quadraticCurveTo(-1,-10,12,-5);ctx.quadraticCurveTo(24,8,7,11);ctx.quadraticCurveTo(-14,13,-19,-2);ctx.fill();
+  oval(10,-9,10,10,c);oval(17,-5.3,7.5,3.4,'#ef8a38');oval(13,-11,1.8,2,'#302827');oval(14,-11.6,.57,.66,'#fff8d7');
+  oval(-4,2,8.5,4.6,'#10273026');
+  ctx.font='800 8px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#142d36';ctx.fillText(n,-4,2);
+  ctx.restore();
+}
+function paint(now){
+  if(!ctx)return;
+  const arena=$('arena'), cw=arena.clientWidth,ch=arena.clientHeight;if(cw<1||ch<1)return;
+  const dp=Math.min(2,devicePixelRatio||1),pw=Math.round(cw*dp),ph=Math.round(ch*dp);
+  if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}
+  const W=cw<530?630:1000,H=490;
+  ctx.setTransform(pw/W,0,0,ph/H,0,0);ctx.clearRect(0,0,W,H);
+  const t=motion.matches?0:now/1000, excited=mode==='count'||mode==='race'||(mode==='finish'&&now-finishedAt<4500);
+  ctx.fillStyle='#ddcbab';ctx.fillRect(0,0,W,H);
+  for(let y=13;y<H;y+=21)for(let x=(y%2)*11;x<W;x+=33){ctx.fillStyle=((x+y)%3===0?'#f0dcc0':'#c5b495');ctx.fillRect(x,y,16,1)}
+  const X=58,Y=78,B=W-58,F=H-78,pwld=B-X,phld=F-Y;
+  box(X-7,Y-8,pwld+14,phld+16,25,'#977e5a53');
+  box(X-6,Y-6,pwld+12,phld+12,23,'#fbf1d9');
+  const water=ctx.createLinearGradient(X,Y,B,F);water.addColorStop(0,'#50cde0');water.addColorStop(.5,'#1599b8');water.addColorStop(1,'#07688c');
+  box(X,Y,pwld,phld,20,water);
+  const startX=X+73, finishX=B-39, course=finishX-startX;
+  const racers=round?.racers??(screenOnly?screenRacers:available()).map((name,i)=>({name,i,hue:colors[i%colors.length]}));
+  const n=Math.max(1,racers.length), lane=phld/n;
+  ctx.save();ctx.beginPath();ctx.roundRect(X,Y,pwld,phld,20);ctx.clip();
+  for(let i=0;i<n;i++){
+    const yy=Y+i*lane;if(i%2===0){ctx.fillStyle='#bbfbff16';ctx.fillRect(X,yy,pwld,lane)}
+    if(i>0){ctx.setLineDash([11,7]);stroke([[X+7,yy],[B-7,yy]],1,'#d5ffff90');ctx.setLineDash([])}
+  }
+  for(let i=0;i<34;i++){const xx=X+6+(i*113+t*(14+i%5))%(pwld-9), yy=Y+9+(i*37)%(phld-14);stroke([[xx,yy],[xx+6,yy+1],[xx+12,yy]],1,'#9aeefd55')}
+  ctx.fillStyle='#defcfccc';ctx.fillRect(startX-15,Y,2,phld);
+  const tile=9;
+  for(let k=0;k<Math.ceil(phld/tile);k++)for(let j=0;j<2;j++){ctx.fillStyle=(k+j)%2?'#143742':'#fff7e2';ctx.fillRect(finishX+j*tile,Y+k*tile,tile,tile)}
+  const time=mode==='race'||mode==='finish'?(now-round.start)/1000:0;
+  racers.forEach(r=>{
+    const y=Y+(r.i+.5)*lane, s=Math.min(1.43,lane/26), p=mode==='race'||mode==='finish'?progress(r,time):0;
+    const x=startX+(course-5)*p+(p===1?8:0), yy=y+Math.min(2.8,lane*.13)*Math.sin(t*6+r.i*.9);
+    ctx.fillStyle='#062e40a8';ctx.font='700 '+Math.max(8,Math.min(13,lane*.42))+'px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
+    const chars=cw<530?6:10;const name=r.name.length>chars?r.name.slice(0,chars-1)+'…':r.name;ctx.fillText(name,X+5,y,48);
+    duck(x,yy,s,r.hue,r.i+1,t);
+  });
+  ctx.restore();
+  ctx.fillStyle='#16353b';ctx.font='900 9px system-ui';ctx.textAlign='center';ctx.fillText('START',startX-10,Y-12);ctx.fillText('FINISH',finishX+8,Y-12);
+  const crowd=Math.floor((W-118)/28);
+  for(let k=0;k<crowd;k++){
+    const x=64+28*k;
+    stick(x,40+(k%3)*5,k,t,excited,true);
+    stick(x+5,H-39-(k%3)*5,k+26,t,excited,false);
+  }
+  for(let k=0;k<10;k++){
+    const yy=Y+15+k*(phld-30)/9;
+    if(k%2===0){stick(32,yy,k+60,t,excited,true);stick(W-30,yy,k+50,t,excited,false)}
+    else{
+      box(12,yy-8,30,10,5,colors[(k+3)%colors.length]);box(W-43,yy-8,30,10,5,colors[(k+6)%colors.length]);
+    }
+  }
+  if(excited&&!motion.matches&&mode!=='count'){for(const [j,word] of ['GO!','QUACK!','GO!'].entries()){const glow=.65+.35*Math.sin(t*4+j*2);ctx.globalAlpha=glow;const x=[W*.22,W*.57,W*.8][j];box(x-24,H-28,48,17,7,'#fff5d3');ctx.font='800 9px system-ui';ctx.fillStyle='#234550';ctx.fillText(word,x,H-16);ctx.globalAlpha=1}}
+  if(mode==='finish'&&!motion.matches&&now-finishedAt<3600){
+    const k=(now-finishedAt)/1000;
+    for(let i=0;i<95;i++){const x=W/2+(i%2?1:-1)*(33+(i*37)%410)*k/2,y=78+((i*29)%94)-((i*41)%100)*k+80*k*k;ctx.save();ctx.translate(x,y);ctx.rotate(i+k*3);ctx.fillStyle=colors[i%colors.length];ctx.fillRect(-3,-2,7,4);ctx.restore()}
+  }
+}
+const LIMIT_ROWS=20001, LIMIT_COLS=128, LIMIT_BYTES=15*1024*1024;
+function decodeList(bytes){
+  const a=new Uint8Array(bytes);
+  if(a[0]===255&&a[1]===254)return new TextDecoder('utf-16le').decode(a);
+  if(a[0]===254&&a[1]===255)return new TextDecoder('utf-16be').decode(a);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(a)}catch{return new TextDecoder('windows-1252').decode(a)}
+}
+function delimited(text, delimiter){
+  const out=[];let row=[],field='',quoted=false;
+  function cell(){if(row.length>=LIMIT_COLS)throw Error('The file has too many columns. Keep the name and ticket columns only.');row.push(field);field=''}
+  function line(){cell();if(row.some(x=>x.trim())){if(out.length>=LIMIT_ROWS)throw Error('The list is limited to 20,000 entries.');out.push(row)}row=[]}
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++}else quoted=false}else field+=c;continue}
+    if(c==='"'&&field===''){quoted=true;continue}
+    if(c===delimiter){cell();continue}
+    if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;line();continue}
+    field+=c;
+  }
+  if(quoted)throw Error('The file has an unclosed quote. Check the CSV and try again.');
+  if(row.length||field)line();
+  return out;
+}
+function textRows(text, ext){
+  text=text.replace(/^\uFEFF/,'');
+  if(ext==='txt'&&!text.includes('\t')){
+    const rows=text.split(/\r\n|\r|\n/).map(s=>[s]).filter(r=>r[0].trim());
+    if(rows.length>LIMIT_ROWS)throw Error('The list is limited to 20,000 entries.');
+    return rows;
+  }
+  const first=text.split(/\r\n|\r|\n/).find(s=>s.trim())||'';
+  if(/^sep=[,;\t]$/i.test(first))return delimited(text.slice(text.indexOf(first)+first.length).replace(/^[\r\n]+/,''),first.at(-1));
+  const counts={',':0,';':0,'\t':0};let quoted=false;
+  for(let i=0;i<first.length;i++){
+    const c=first[i];
+    if(c==='"'){if(quoted&&first[i+1]==='"')i++;else quoted=!quoted}
+    else if(!quoted&&Object.hasOwn(counts,c))counts[c]++;
+  }
+  const d=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+  return delimited(text,d);
+}
+function openZip(buf){
+  const a=new Uint8Array(buf), v=new DataView(buf), items=new Map();
+  const check=(p,n)=>{if(p<0||n<0||p+n>a.length)throw Error('This Excel file is incomplete or damaged.')};
+  const u16=p=>{check(p,2);return v.getUint16(p,true)};
+  const u32=p=>{check(p,4);return v.getUint32(p,true)};
+  let end=a.length-22;
+  for(;end>=Math.max(0,a.length-65557);end--)if(u32(end)===0x06054b50&&end+22+u16(end+20)===a.length)break;
+  if(end<Math.max(0,a.length-65557)||u16(end+4)||u16(end+6))throw Error('That does not look like an unprotected .xlsx workbook.');
+  let pos=u32(end+16), total=u16(end+10);
+  if(total>4000||pos>end)throw Error('This workbook is too complex. Save its participant tab as CSV.');
+  for(let i=0;i<total;i++){
+    if(u32(pos)!==0x02014b50)throw Error('This Excel file is incomplete or damaged.');
+    const flags=u16(pos+8),method=u16(pos+10),compressed=u32(pos+20),raw=u32(pos+24);
+    const nameLen=u16(pos+28),extra=u16(pos+30),comment=u16(pos+32),offset=u32(pos+42);
+    check(pos+46,nameLen+extra+comment);
+    const name=new TextDecoder().decode(a.subarray(pos+46,pos+46+nameLen));
+    items.set(name,{flags,method,compressed,raw,offset});pos+=46+nameLen+extra+comment;
+  }
+  return {has:name=>items.has(name),async read(name){
+    const f=items.get(name);if(!f)throw Error('A needed worksheet component could not be read.');
+    if(f.raw>LIMIT_BYTES||f.flags&1)throw Error('This worksheet is too large or protected. Export the list as CSV.');
+    if(u32(f.offset)!==0x04034b50)throw Error('This Excel file is incomplete or damaged.');
+    const start=f.offset+30+u16(f.offset+26)+u16(f.offset+28);
+    check(start,f.compressed);
+    let bytes=a.subarray(start,start+f.compressed);
+    if(f.method===8){
+      if(typeof DecompressionStream==='undefined')throw Error('Excel import needs a recent Chrome or Edge. CSV and TXT also work.');
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      const reader=stream.getReader();let size=0;const parts=[];
+      try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>LIMIT_BYTES||size>f.raw){await reader.cancel();throw Error('This worksheet exceeds the import size limit.')}parts.push(value)}}finally{reader.releaseLock()}
+      bytes=new Uint8Array(size);let p=0;for(const part of parts){bytes.set(part,p);p+=part.byteLength}
+    }else if(f.method!==0)throw Error('This workbook uses a format not supported here. Save it as CSV.');
+    if(bytes.byteLength!==f.raw)throw Error('This Excel file is incomplete or damaged.');
+    return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+  }};
+}
+function xmlDoc(s){
+  if(/<!DOCTYPE|<!ENTITY/i.test(s))throw Error('This workbook contains unsupported XML.');
+  const doc=new DOMParser().parseFromString(s,'application/xml');
+  if(doc.getElementsByTagNameNS('*','parsererror').length)throw Error('A worksheet could not be read. Save it as CSV.');
+  return doc;
+}
+const xmlFind=(doc,name)=>Array.from(doc.getElementsByTagNameNS('*',name));
+function internalPath(base,target){
+  if(!target||/[:\\?#]/.test(target))throw Error('This workbook has an unsupported worksheet link.');
+  const p=target.startsWith('/')?[]:base.split('/').filter(Boolean);
+  for(const bit of target.split('/')){if(!bit||bit==='.')continue;if(bit==='..'){if(!p.length)throw Error('Invalid worksheet link.');p.pop()}else p.push(bit)}
+  return p.join('/');
+}
+function colIndex(ref){
+  const m=/^([A-Z]+)\d+$/i.exec(ref||'');if(!m)return -1;let c=0;
+  for(const l of m[1].toUpperCase())c=c*26+l.charCodeAt(0)-64;
+  return c-1;
+}
+async function xlsxBook(bytes){
+  const zip=openZip(bytes);
+  const wb=xmlDoc(await zip.read('xl/workbook.xml')), rel=xmlDoc(await zip.read('xl/_rels/workbook.xml.rels'));
+  const rels=xmlFind(rel,'Relationship').filter(r=>r.getAttribute('TargetMode')!=='External');
+  const getRel=id=>rels.find(r=>r.getAttribute('Id')===id);
+  const sheets=xmlFind(wb,'sheet').flatMap(s=>{
+    const id=Array.from(s.attributes).find(a=>a.localName==='id')?.value;
+    const r=getRel(id);
+    if(!r?.getAttribute('Type')?.endsWith('/worksheet')||s.getAttribute('state')==='veryHidden'||s.getAttribute('state')==='hidden')return [];
+    return [{name:s.getAttribute('name'),path:internalPath('xl',r.getAttribute('Target'))}]
+  });
+  if(!sheets.length)throw Error('No visible worksheet was found.');
+  let shared=[];
+  const sr=rels.find(r=>r.getAttribute('Type')?.endsWith('/sharedStrings'));
+  const sp=sr?internalPath('xl',sr.getAttribute('Target')):'xl/sharedStrings.xml';
+  if(zip.has(sp))shared=xmlFind(xmlDoc(await zip.read(sp)),'si').map(e=>xmlFind(e,'t').filter(t=>t.parentElement?.localName!=='rPh').map(t=>t.textContent).join(''));
+  return {sheets,async read(i){
+    const doc=xmlDoc(await zip.read(sheets[i].path)),out=[];
+    for(const r of xmlFind(doc,'row')){
+      const row=[];let next=0;
+      for(const c of Array.from(r.children).filter(x=>x.localName==='c')){
+        const n=colIndex(c.getAttribute('r'));const j=n>=0?n:next;next=j+1;
+        if(j>=LIMIT_COLS)continue;
+        const typ=c.getAttribute('t'), val=Array.from(c.children).find(x=>x.localName==='v')?.textContent||'';
+        row[j]=typ==='s'&&val!==''?(shared[Number(val)]??''):typ==='inlineStr'?xmlFind(c,'t').map(t=>t.textContent).join(''):typ==='e'?'':val;
+      }
+      if(row.some(x=>x.trim())){if(out.length>=LIMIT_ROWS)throw Error('The list is limited to 20,000 entries.');out.push(row)}
+    }
+    return out;
+  }};
+}
+
+const nameLabels=new Set(['name','fullname','participant','participantname','racer','racername','employee','employeename','entry','pangalan']);
+const ticketLabels=new Set(['ticket','ticketnumber','ticketno','raffleticket','entryid']);
+const header=s=>norm(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+$('upload').onclick=()=>$('file').click();
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';
+  if(!f||busy()||settings.entries.length)return;
+  try{
+    if(f.size>LIMIT_BYTES)throw Error('Choose a list file under 15 MB.');
+    const ext=f.name.split('.').pop().toLowerCase(), bytes=await f.arrayBuffer();
+    let rows;
+    if(ext==='xlsx'){const wb=await xlsxBook(bytes);rows=await wb.read(0)}
+    else if(['csv','tsv','txt'].includes(ext))rows=textRows(decodeList(bytes),ext);
+    else throw Error('Use an .xlsx, .csv, .tsv or .txt file.');
+    if(busy()||settings.entries.length)return;
+    const headers=rows[0]||[], n=headers.findIndex(s=>nameLabels.has(header(s))),t=headers.findIndex(s=>ticketLabels.has(header(s)));
+    const has=n!==-1||t!==-1, pick=n!==-1?n:t!==-1?t:0;
+    const list=rows.slice(has?1:0).map(r=>{const name=norm(r[pick]),ticket=t>=0&&t!==pick?norm(r[t]):'';return name?(name+(ticket?' · '+ticket:'')):''});
+    saveRacers(list);
+  }catch(error){status(error.message||'That file could not be read.')}
+});
+if(screenOnly)runScreen();else{roster();persist();update()}
+anim=requestAnimationFrame(mainloop);
+</script></body></html>

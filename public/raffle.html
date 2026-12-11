@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Paskong Panalo | Christmas Party Raffle</title>
+<style>
+:root{--pine:#102b23;--dark:#081b16;--ink:#fff7e5;--soft:#c4d4c5;--gold:#f7d78b;--rose:#e9aa9e;--line:#f7d78b40;--serif:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--dark);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+button,input,textarea{font:inherit}
+button{cursor:pointer;color:var(--ink);border:1px solid var(--line);border-radius:9px;background:#1b3c30;padding:.66rem .95rem;font-weight:650}
+button:hover:enabled{background:#2c4a3c}button:disabled{opacity:.48;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+header,main,footer{max-width:1440px;margin:auto}
+header{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px clamp(16px,4vw,56px)}
+.brand{display:flex;align-items:center;gap:12px;font-family:var(--serif);font-size:1.22rem}
+.mark{display:grid;place-items:center;width:35px;height:35px;border:1px solid var(--line);border-radius:50%;color:var(--gold);font-family:system-ui}
+.eyebrow{font:700 .7rem/1.3 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.21em;color:var(--gold)}
+.brand small{display:block;margin-top:4px}.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+main{padding:0 clamp(16px,4vw,56px) 16px;display:grid;grid-template-columns:minmax(0,2.4fr) minmax(280px,1fr);gap:18px;align-items:start}
+.stage{position:relative;isolation:isolate;min-height:555px;min-height:min(635px,calc(100svh - 106px));border:1px solid #cda65d88;border-radius:17px;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;text-align:center;padding:clamp(20px,4vw,54px);background:radial-gradient(ellipse at 50% 38%,#285143 0%,#14362b 52%,#0b241b 100%)}
+.stage:focus{outline:none}
+.stage::before{content:"";position:absolute;inset:9px;z-index:-1;border:1px solid #d9b66e4d;border-radius:10px;pointer-events:none}
+.stage::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background-image:radial-gradient(circle,#ffe0a478 0 1px,transparent 1.8px),radial-gradient(circle,#fff8e564 0 .75px,transparent 1.4px);background-size:77px 83px,51px 67px;background-position:10px 12px,30px 19px;mask-image:radial-gradient(ellipse,transparent 33%,black 95%)}
+.ribbon{max-width:100%;display:inline-block;background:#67292b;border:1px solid #e9aa9e69;padding:.48rem .8rem;border-radius:4px;color:#fff0de;overflow-wrap:anywhere}.ornament{position:absolute;color:#edc782a8;font-size:clamp(18px,3vw,40px);line-height:1;user-select:none;z-index:-1}.tl{top:19px;left:22px}.tr{top:19px;right:22px}.bl{bottom:19px;left:22px}.br{bottom:19px;right:22px}
+.center{align-self:center;min-width:0;padding:18px 0}
+.kicker{display:flex;align-items:center;gap:.65rem;justify-content:center;margin-bottom:10px}
+.kicker:before,.kicker:after{content:"";width:1.6rem;height:1px;background:#e2bf7480}
+h1{margin:0 auto;color:var(--ink);font:normal clamp(2.5rem,6.5vw,6.8rem)/.95 var(--serif);letter-spacing:-.055em;overflow-wrap:anywhere;text-wrap:balance}
+h1.name{font-size:clamp(2.15rem,5.6vw,5.6rem);letter-spacing:-.036em;color:var(--gold)}
+h1.long{font-size:clamp(1.65rem,4vw,4.25rem)}
+.sub{color:var(--soft);margin:16px auto 0;max-width:42ch;overflow-wrap:anywhere}
+.revealed h1{animation:reveal .55s cubic-bezier(.2,.8,.25,1.1) both}@keyframes reveal{from{opacity:0;transform:scale(.88) translateY(8px)}to{opacity:1;transform:none}}
+.draw{background:var(--gold);color:#271b0d;font-weight:850;border:1px solid #ffeec0;padding:.8rem 1.55rem;min-width:182px;box-shadow:0 6px 24px #0004;font-size:1.05rem}
+.draw:hover:enabled{background:#ffe5a8}.hint{font-size:.76rem;color:var(--soft);margin:10px 0 0}
+.panel{border:1px solid var(--line);border-radius:13px;background:#10271f;padding:17px;min-width:0}.panel h2{font:normal 1.48rem var(--serif);margin:4px 0 12px}
+label{display:block;font-size:.81rem;color:var(--soft);margin:11px 0 5px}textarea,input{border:1px solid #b8c7ad42;border-radius:7px;background:#081c15;color:var(--ink);width:100%;padding:.55rem .65rem}textarea{resize:vertical;min-height:90px;max-height:35vh}
+.control-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.control-row button{font-size:.77rem;padding:.5rem .65rem}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;color:var(--gold);font-size:.78rem}.stats span{background:#203e30;padding:3px 8px;border-radius:20px}
+.history{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.history h2{margin-bottom:6px}.history ol{margin:0;padding:0;list-style:none;max-height:180px;overflow:auto}
+.history li{display:flex;justify-content:space-between;align-items:start;gap:9px;padding:6px 0;border-bottom:1px solid #ffffff13}.history li small{display:block;color:var(--soft)}.history li>div{min-width:0;overflow-wrap:anywhere}.history .void{color:var(--rose)}.history button{font-size:.7rem;white-space:nowrap;padding:.27rem .48rem}
+.muted,#status{font-size:.75rem;color:var(--soft);margin:6px 0}
+#status{min-height:1.1em}.sample-tag{color:#ffd3a5;font-weight:850}.danger{color:#ffb9ac}
+footer{padding:0 clamp(16px,4vw,56px) 15px;color:var(--soft);font-size:.72rem}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+body.projector header,body.projector aside,body.projector footer{display:none}
+body.projector main{display:block;max-width:none;padding:0}
+body.projector .stage{border:0;border-radius:0;min-height:100svh;padding:clamp(24px,6vh,80px) clamp(24px,8vw,160px)}
+body.projector h1{font-size:clamp(2.7rem,11vw,10rem)}body.projector h1.name{font-size:clamp(2.4rem,9vw,9rem)}body.projector h1.long{font-size:clamp(1.75rem,6vw,6rem)}
+#exit{display:none;position:absolute;top:13px;right:13px;z-index:3;font-size:.76rem;background:#153a2d}body.projector #exit{display:block}
+body.projector .ornament.tr{display:none}
+@media(max-width:800px){main{grid-template-columns:1fr}.stage{min-height:460px}.panel textarea{min-height:110px}}
+@media(max-width:420px){header{align-items:flex-start}.brand{font-size:.98rem}.mark{display:none}.toolbar button{font-size:.73rem;padding:.46rem .57rem}.stage{min-height:410px}.ribbon{max-width:80%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+
+.upload-btn{border-color:#eac47386;color:var(--gold)}[hidden]{display:none!important}textarea[readonly]{color:var(--soft);background:#10251d}#actionConfirm.danger{border-color:#ca706e;color:#fff4ea;background:#743134}#actionConfirm.danger:hover:enabled{background:#8f403d}
+dialog{background:#102b23;color:var(--ink);border:1px solid #eac47386;border-radius:15px;padding:22px;width:min(500px,calc(100% - 32px));max-height:90vh;overflow:auto}
+dialog::backdrop{background:#03130eda}dialog h2{font:normal 1.7rem var(--serif);margin:.35rem 0 .15rem}dialog p,dialog li{overflow-wrap:anywhere}
+dialog select{font:inherit;border:1px solid #b8c7ad65;border-radius:7px;background:#081c15;color:var(--ink);width:100%;padding:.5rem}
+dialog input[type=checkbox]{width:auto;accent-color:var(--gold);margin-right:.38rem}
+.imp-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.imp-columns>div{min-width:0}
+#importPreview{padding-left:1.45rem;font-size:.83rem;color:var(--soft);max-height:140px;overflow:auto}
+#attendance{display:flex;justify-content:center;align-items:center;gap:.6rem;flex-wrap:wrap}#claimTime{display:inline-flex;justify-content:center;min-width:3.7rem;color:#fff3d3;border:1px solid #edc78580;border-radius:9px;background:#67402563;padding:.62rem .65rem;font-weight:800;font-variant-numeric:tabular-nums}#attendance .draw{min-width:0}.timer-row{display:flex;gap:7px;align-items:stretch}.timer-row input{width:5.4rem;min-width:0}.timer-row button{white-space:nowrap;padding:.48rem .72rem;font-size:.78rem}#timerSetting{margin-top:4px}#claimTime{min-width:3ch;padding:.2em .36em;font-size:clamp(2.2rem,5vw,3.8rem);line-height:1;background:#563421;border-color:#f7d78bd0;color:#fff4cf}body.projector #claimTime{font-size:clamp(3.25rem,7.5vw,6.75rem)}#applyImport{color:#271b0d;background:var(--gold)}#applyImport:hover:enabled{background:#ffe5a8}
+@media(max-width:400px){.imp-columns{grid-template-columns:1fr;gap:4px}}
+
+#prizeLabel{font:700 clamp(1.05rem,2.6vw,1.9rem)/1.16 var(--serif);letter-spacing:.025em;text-transform:none;padding:.58rem 1rem;max-inline-size:min(88%,36ch);text-wrap:balance}body.projector #prizeLabel{font-size:clamp(1.35rem,3.5vw,3.2rem)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true">✦</span><div><span id="eventBrand">Paskong Panalo</span><small class="eyebrow">Christmas Party Raffle</small></div></div>
+  <div class="toolbar"><button id="sound" aria-pressed="true" type="button">Sound on</button><button id="project" type="button">Projector mode</button></div>
+</header>
+<main>
+  <section class="stage" id="stage" tabindex="-1" aria-label="Raffle stage">
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <span class="ornament tl" aria-hidden="true">✦</span><span class="ornament tr" aria-hidden="true">✦</span><span class="ornament bl" aria-hidden="true">✦</span><span class="ornament br" aria-hidden="true">✦</span>
+    <button id="exit" type="button">Exit projector</button>
+    <div><span class="ribbon eyebrow" id="prizeLabel">Christmas Raffle</span></div>
+    <div class="center" id="center"><div class="kicker eyebrow" id="kicker">Pamaskong Papremyo</div><h1 id="display">Paskong Panalo</h1><p class="sub" id="sub">Add your participants to start the draw.</p></div>
+    <div><button id="draw" class="draw" type="button" disabled>Draw winner</button><div id="attendance" hidden><span id="claimTime" aria-hidden="true">20s</span><button id="claim" class="draw" type="button">Confirm present</button></div><p class="hint" id="hint">Press Space to draw once the list is ready.</p></div>
+    <span id="announcement" class="visually-hidden" aria-live="polite"></span>
+  </section>
+  <aside class="panel" aria-label="Host controls">
+    <div class="eyebrow">Host desk</div><h2>Set up the draw</h2>
+    <label for="eventName">Event name</label><input id="eventName" maxlength="80" placeholder="Paskong Panalo" autocomplete="off">
+    <label for="prize">Current prize</label><input id="prize" maxlength="100" placeholder="e.g. Noche Buena Basket" autocomplete="off">
+    <form id="timerForm">
+      <label for="customTimer">Attendance timer (seconds)</label>
+      <div class="timer-row"><input type="number" id="customTimer" min="1" max="300" step="1" value="20" required aria-describedby="timerSetting"><button id="setTimer" type="submit">Set timer</button></div>
+      <p class="muted" id="timerSetting" role="status">Saved: 20 seconds · Applies to the next draw.</p>
+    </form>
+    <label for="names">Participants · one name or ticket per line</label><textarea id="names" spellcheck="false" placeholder="e.g. Juan Cruz — 001"></textarea>
+    <p class="muted">Paste names, or upload Excel, CSV, or TXT. Use unique tickets for matching names.</p>
+    <div class="control-row"><button id="save" type="button">Save entries</button><button id="uploadList" type="button" class="upload-btn">↑ Upload list</button><input type="file" id="uploadPicker" accept=".xlsx,.csv,.tsv,.txt" hidden><button id="cancelEdit" type="button" hidden>Cancel edit</button></div>
+    <div class="stats"><span id="eligible">0 eligible</span><span id="won">0 winners</span></div>
+    <p id="status" role="status"></p>
+    <section class="history"><h2>Winner log</h2><p id="empty" class="muted">Winners and any absent draws appear here.</p><ol id="log"></ol>
+    <div class="control-row"><button id="export" type="button" disabled>Export CSV</button><button id="reset" type="button" class="danger">Reset raffle</button></div></section>
+  </aside>
+</main>
+<footer id="storage">Works offline. The list and results stay in this browser.</footer>
+
+<dialog id="importDialog" aria-labelledby="importTitle">
+  <div class="eyebrow">Host desk · participant import</div>
+  <h2 id="importTitle">Preview your list</h2>
+  <p class="muted" id="importFileName"></p>
+  <div id="importSheetGroup"><label for="importSheet">Worksheet</label><select id="importSheet"></select></div>
+  <label><input type="checkbox" id="importHeader"> First row contains column labels</label>
+  <div class="imp-columns">
+    <div><label for="importName">Name or entry column</label><select id="importName"></select></div>
+    <div><label for="importTicket">Ticket column (optional)</label><select id="importTicket"></select></div>
+  </div>
+  <p class="muted" id="importNote" role="status"></p><ol id="importPreview"></ol>
+  <p class="muted">After import, click Edit entries to make changes. Save Excel ticket codes such as 001 as text.</p>
+  <div class="control-row"><button id="applyImport" type="button" disabled>Import entries</button><button id="cancelImport" type="button">Cancel</button></div>
+</dialog>
+<dialog id="actionDialog" aria-labelledby="actionTitle" aria-describedby="actionText">
+  <div class="eyebrow">Host desk</div><h2 id="actionTitle"></h2><p id="actionText"></p>
+  <div class="control-row"><button id="actionCancel" type="button" autofocus>Cancel</button><button id="actionConfirm" type="button" class="danger"></button></div>
+</dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const key='party-games-raffle-v1';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const normalize=s=>s.trim().replace(/\s+/g,' ');
+const identity=s=>normalize(s).normalize('NFC').toLocaleLowerCase('en');
+const DEFAULT_CLAIM_SECONDS=20, DEFAULT_EVENT='Paskong Panalo';
+function eventTitle(){return normalize(live.eventName||'').slice(0,80)||DEFAULT_EVENT}
+function updateEvent(){document.title=eventTitle()+' | Raffle';$('eventBrand').textContent=eventTitle();if(screen==='ready')$('display').textContent=eventTitle()}
+function initial(){return {entries:[],results:[],prize:'',sound:true,claimSeconds:DEFAULT_CLAIM_SECONDS,eventName:''}}
+let live=initial(), locked=false, disk=true, busy=false, dirty=false, screen='ready';
+let current=null, audio=null, timer=0, frame=0, attendanceTimer=0;
+try{const raw=localStorage.getItem(key);if(raw){const s=JSON.parse(raw);if(Array.isArray(s.entries)&&Array.isArray(s.results))live={...initial(),...s}}}catch{disk=false}
+const state=()=>live;
+const pendingDraw=()=>state().results.find(r=>r.pending&&!r.absent);
+const claimSeconds=r=>r.claimSeconds??10;
+const validTimer=n=>Number.isInteger(n)&&n>=1&&n<=300;
+const configuredTimer=()=>validTimer(state().claimSeconds)?state().claimSeconds:DEFAULT_CLAIM_SECONDS;
+const resultStatus=r=>r.absent?(r.reason==='timeout'?'Forfeited ('+claimSeconds(r)+'s elapsed)':'Absent (out of pool)'):r.pending?'Awaiting attendance':'Winner';
+function entryParts(label){
+  const full=identity(label), pos=label.lastIndexOf(' · ');
+  return pos>0?{full,name:identity(label.slice(0,pos)),ticket:identity(label.slice(pos+3))}:{full,name:full,ticket:''};
+}
+function pool(){
+  const drawn=new Set(), tickets=new Set(), namedOnly=new Set(), allNames=new Set();
+  for(const r of state().results){const p=entryParts(r.name);drawn.add(p.full);allNames.add(p.name);if(p.ticket)tickets.add(p.ticket);else namedOnly.add(p.name)}
+  return state().entries.filter(n=>{const p=entryParts(n);return !drawn.has(p.full)&&!namedOnly.has(p.name)&&(p.ticket?!tickets.has(p.ticket):!allNames.has(p.name))});
+}
+function persist(){
+  if(disk)try{localStorage.setItem(key,JSON.stringify(live))}catch{disk=false}
+  $('storage').textContent=disk?'Works offline. The list and results stay in this browser.':'Browser storage is unavailable. Keep this tab open and export your results.';
+}
+function note(text){$('status').textContent=text}
+function show(kind,name='',detail=''){
+  screen=kind;
+  $('center').classList.toggle('revealed',kind==='winner');
+  $('display').className=(kind==='winner'||kind==='rolling')?'name'+(name.length>24?' long':''):'';
+  $('display').textContent=name||eventTitle();
+  $('kicker').textContent={winner:'We have a winner!',rolling:'And the winner is…',ready:'Pamaskong Papremyo',absent:'Winner marked absent'}[kind];
+  $('sub').textContent=detail||(pool().length?'Ready when you are, host.':state().entries.length?'All entries have been drawn.':'Add your participants to start the draw.');
+}
+function update(){
+  const s=state(), count=pool().length, pending=pendingDraw();
+  $('prizeLabel').textContent=s.prize||'Christmas Raffle';
+  $('eligible').textContent=count+' eligible';
+  const winners=s.results.filter(r=>!r.absent&&!r.pending).length; $('won').textContent=winners+(winners===1?' winner':' winners');
+  $('draw').hidden=Boolean(pending);
+  $('draw').disabled=busy||dirty||!count||Boolean(pending);
+  $('attendance').hidden=!pending;
+  $('draw').textContent=busy?'Drawing…':s.results.length?'Draw next winner':'Draw winner';
+  $('hint').textContent=pending?'The host must confirm within '+claimSeconds(pending)+' seconds.':dirty?'Save your entries before drawing.':count?'Press Space to draw.':'No eligible entries to draw.';
+  $('sound').textContent=live.sound?'Sound on':'Sound off';
+  $('sound').setAttribute('aria-pressed',String(live.sound));
+  $('save').textContent=locked?'Edit entries':'Save entries';
+  $('cancelEdit').hidden=locked||!s.entries.length;
+  $('cancelEdit').disabled=busy;
+  $('names').readOnly=locked;
+  for(const id of ['prize','names','save','reset'])$(id).disabled=busy;
+  $('prize').disabled=busy||Boolean(pending);
+  for(const id of ['customTimer','setTimer'])$(id).disabled=busy||Boolean(pending);
+  $('timerSetting').textContent='Saved: '+configuredTimer()+' seconds · Applies to the next draw.';
+  $('export').disabled=busy||Boolean(pending)||!s.results.length;
+  $('uploadList').hidden=Boolean(s.entries.length);
+  $('uploadList').disabled=busy||Boolean(s.entries.length);
+  $('empty').hidden=Boolean(s.results.length);
+  const log=$('log');log.replaceChildren();
+  [...s.results].reverse().forEach(r=>{
+    const li=document.createElement('li'), copy=document.createElement('div');
+    const who=document.createElement('strong');who.textContent=r.name;
+    const meta=document.createElement('small');meta.textContent=r.prize+(r.absent||r.pending?' · '+resultStatus(r):'');copy.append(who,meta);li.append(copy);
+    if(r.absent)li.classList.add('void');
+    else{const b=document.createElement('button');b.type='button';b.textContent='Mark absent';b.disabled=busy;b.onclick=()=>absent(r);li.append(b)}
+    log.append(li);
+  });
+}
+function populate(){
+  $('names').value=state().entries.join('\n');
+  $('prize').value=state().prize;$('eventName').value=state().eventName||'';updateEvent();$('customTimer').value=String(configuredTimer());locked=Boolean(state().entries.length);dirty=false;current=null;note('');
+  const last=state().results.at(-1);
+  if(last&&!last.absent){current=last;show('winner',last.name,last.prize)}
+  else if(last){showForfeit(last)}
+  else show('ready');
+  update();tickAttendance();
+}
+function save(){
+  if(busy)return;
+  const parsed=$('names').value.split(/\r?\n/).map(normalize).filter(Boolean);const ids=new Set();
+  for(const n of parsed){if(n.length>120){note('Keep each entry to 120 characters or fewer.');return}const id=identity(n);if(ids.has(id)){note('Duplicate entry: '+n+'. Use unique ticket numbers.');return}ids.add(id)}
+  if(!parsed.length){note('Add at least one participant before saving.');return}
+  state().entries=parsed;locked=true;dirty=false;persist();note(parsed.length+' entries saved.');if(screen==='ready')show('ready');update();
+}
+function chooseIndex(n){
+  const box=new Uint32Array(1), bound=4294967296-(4294967296%n);
+  do{crypto.getRandomValues(box)}while(box[0]>=bound);
+  return box[0]%n;
+}
+function unlock(){if(!live.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audio=audio||new A();if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}}
+function tone(hz,ms,volume,type='sine',delay=0){
+  if(!live.sound||!audio||audio.state!=='running')return;
+  try{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay;o.type=type;o.frequency.value=hz;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(volume,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+ms/1000+.02)}catch{}
+}
+function confetti(){
+  cancelAnimationFrame(frame);const canvas=$('confetti'),ctx=canvas.getContext('2d');if(!ctx||reduce.matches)return;
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio||1);canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0);
+  const palette=['#f7d78b','#f5edc7','#d67a76','#62b89b','#ffefed'];
+  const dots=Array.from({length:125},(_,i)=>{const side=i%2;return{x:w*(side ? .84 : .16),y:h*.62,vx:(side?-1:1)*(60+Math.random()*360),vy:-120-Math.random()*420,r:4+Math.random()*6,a:Math.random()*6,spin:(Math.random()-.5)*10,c:palette[i%palette.length]}});
+  const start=performance.now();function tick(now){const t=(now-start)/1000;ctx.clearRect(0,0,w,h);if(t>2.8)return;for(const p of dots){ctx.save();ctx.globalAlpha=Math.min(1,3-t);ctx.translate(p.x+p.vx*t,p.y+p.vy*t+170*t*t);ctx.rotate(p.a+t*p.spin);ctx.fillStyle=p.c;ctx.fillRect(0,0,p.r,p.r*.65);ctx.restore()}frame=requestAnimationFrame(tick)}frame=requestAnimationFrame(tick);
+}
+function draw(){
+  if(busy||dirty||pendingDraw())return;
+  const p=pool();if(!p.length)return;
+  let winner;try{winner=p[chooseIndex(p.length)]}catch{show('ready','Random draw unavailable','Open this file in an up-to-date browser.');return}
+  const record={name:winner,prize:state().prize||'Christmas Raffle',time:new Date().toISOString(),absent:false,claimSeconds:configuredTimer()};
+  busy=true;unlock();update();if(document.body.classList.contains('projector'))$('stage').focus();
+  const started=performance.now(),duration=reduce.matches?550:5000;
+  show('rolling',reduce.matches?'Drawing…':p[0],'Good luck, everyone!');
+  function spin(){
+    const elapsed=performance.now()-started;
+    if(elapsed>=duration){busy=false;current=record;record.pending=true;record.deadline=Date.now()+record.claimSeconds*1000;state().results.push(record);persist();show('winner',record.name,record.prize);$('announcement').textContent=record.name+' was drawn for '+record.prize+'. Host, confirm attendance within '+claimSeconds(record)+' seconds.';update();tickAttendance();confetti();[523.25,659.25,783.99,1046.5].forEach((n,i)=>tone(n,280,.11,'sine',i*.09));return}
+    if(!reduce.matches){const candidate=p[Math.floor(Math.random()*p.length)];show('rolling',candidate,'Good luck, everyone!')}
+    tone(74+30*elapsed/duration,95,.13,'triangle');
+    timer=setTimeout(spin,reduce.matches?130:55+185*(elapsed/duration)**2);
+  }
+  spin();
+}
+let confirmAction=null;
+function askAction(title,message,label,action){
+  if(busy)return;
+  const dialog=$('actionDialog');
+  $('actionTitle').textContent=title;$('actionText').textContent=message;$('actionConfirm').textContent=label;
+  confirmAction=action;dialog.showModal();$('actionCancel').focus();
+}
+$('actionCancel').onclick=()=>{confirmAction=null;$('actionDialog').close()};
+$('actionDialog').addEventListener('cancel',()=>{confirmAction=null});
+$('actionConfirm').onclick=()=>{
+  const action=confirmAction;confirmAction=null;$('actionDialog').close();if(action)action();
+};
+function showForfeit(r){
+  show('absent','Draw again',pool().length?'Draw a replacement for '+r.prize+'.':'No eligible entries remain.');
+  $('kicker').textContent=r.reason==='timeout'?claimSeconds(r)+' seconds elapsed · Prize forfeited':'Absent · Prize forfeited';
+}
+function forfeit(r,reason){
+  if(r.absent||!state().results.includes(r))return;
+  if(r.pending){clearTimeout(attendanceTimer);r.pending=false}
+  r.absent=true;r.reason=reason;
+  if(state().results.at(-1)===r){
+    current=null;state().prize=r.prize;$('prize').value=r.prize;
+    showForfeit(r);
+  }
+  const msg=r.name+(reason==='timeout'?' forfeited the prize: not confirmed within '+claimSeconds(r)+' seconds.':' marked absent.');
+  persist();update();note(msg);$('announcement').textContent=msg;
+}
+function tickAttendance(){
+  clearTimeout(attendanceTimer);
+  const r=pendingDraw();if(!r)return;
+  const remaining=r.deadline-Date.now();
+  if(!(remaining>0)){forfeit(r,'timeout');return}
+  const seconds=Math.ceil(remaining/1000);
+  $('claimTime').textContent=seconds+'s';
+  attendanceTimer=setTimeout(tickAttendance,Math.max(10,remaining-(seconds-1)*1000));
+}
+function confirmPresent(){
+  const r=pendingDraw();if(!r)return;
+  if(!(r.deadline>Date.now())){forfeit(r,'timeout');return}
+  clearTimeout(attendanceTimer);r.pending=false;
+  persist();update();note(r.name+' confirmed present.');$('announcement').textContent=r.name+' confirmed present.';
+}
+function absent(r){
+  if(busy||r.absent)return;
+  askAction('Mark as absent?',r.name+' forfeits the prize and stays out of the remaining draws.','Mark absent',()=>forfeit(r,'manual'));
+}
+$('claim').onclick=confirmPresent;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickAttendance()});
+function csvCell(value){
+  let s=String(value);if(/^\s*[=+\-@\t\r\n]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;
+  return '"'+s.replace(/"/g,'""')+'"';
+}
+function exportResults(){
+  const rows=[['Draw','Participant or ticket','Prize','Status','Draw time (UTC)'],...state().results.map((r,i)=>[i+1,r.name,r.prize,resultStatus(r),r.time])];
+  const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='raffle-winners.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function reset(){
+  if(busy)return;
+  askAction('Reset the raffle?','This clears the participants, prize and winner log. Export the log first if you need a copy.','Reset raffle',()=>{
+    live={...initial(),sound:live.sound,claimSeconds:configuredTimer(),eventName:live.eventName};
+    clearTimeout(attendanceTimer);
+    cancelAnimationFrame(frame);const c=$('confetti');c.getContext('2d')?.clearRect(0,0,c.width,c.height);
+    persist();populate();note('Raffle reset. Add or upload a new list.');
+  });
+}
+function editOrSave(){
+  if(!locked){save();return}
+  locked=false;update();note('Edit the list, then click Save entries.');$('names').focus();
+}
+function cancelEdit(){
+  $('names').value=state().entries.join('\n');locked=true;dirty=false;note('Edits discarded.');update();$('save').focus();
+}
+async function projector(){
+  if(document.body.classList.contains('projector')){document.body.classList.remove('projector');if(document.fullscreenElement)try{await document.exitFullscreen()}catch{}$('project').focus();return}
+  document.body.classList.add('projector');try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch{}
+  $('stage').focus();
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('projector')){document.body.classList.remove('projector');$('project').focus()}});
+$('eventName').addEventListener('input',()=>{live.eventName=normalize($('eventName').value).slice(0,80);persist();updateEvent()});
+$('timerForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(busy||pendingDraw())return;
+  const seconds=Number($('customTimer').value);
+  if(!validTimer(seconds)){note('Enter a whole number from 1 to 300 seconds.');return}
+  live.claimSeconds=seconds;persist();update();note('Timer set to '+seconds+' seconds.');
+});
+$('sound').onclick=()=>{live.sound=!live.sound;persist();update();unlock()};
+$('project').onclick=projector;$('exit').onclick=projector;$('draw').onclick=draw;
+$('save').onclick=editOrSave;$('cancelEdit').onclick=cancelEdit;$('reset').onclick=reset;$('export').onclick=exportResults;
+$('names').addEventListener('input',()=>{dirty=$('names').value!==state().entries.join('\n');note(dirty?'Unsaved entries. Click Save entries.':'');update()});
+$('prize').addEventListener('input',()=>{state().prize=normalize($('prize').value);persist();if(current&&screen==='winner')show('ready');update()});
+document.addEventListener('keydown',e=>{if($('importDialog').open||$('actionDialog').open)return;if(e.key==='Escape'&&document.body.classList.contains('projector')&&!document.fullscreenElement){projector();return}if(e.code==='Space'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target.closest?.('input,textarea,select,button,a,[contenteditable]')){e.preventDefault();draw()}});
+persist();populate();
+
+const $imp=id=>document.getElementById(id);
+const LIMIT_ROWS=20001, LIMIT_COLS=128, LIMIT_BYTES=15*1024*1024;
+let book=null, importSeq=0;
+function decodeList(bytes){
+  const a=new Uint8Array(bytes);
+  if(a[0]===255&&a[1]===254)return new TextDecoder('utf-16le').decode(a);
+  if(a[0]===254&&a[1]===255)return new TextDecoder('utf-16be').decode(a);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(a)}catch{return new TextDecoder('windows-1252').decode(a)}
+}
+function delimited(text, delimiter){
+  const out=[];let row=[],field='',quoted=false;
+  function cell(){if(row.length>=LIMIT_COLS)throw Error('The file has too many columns. Keep the name and ticket columns only.');row.push(field);field=''}
+  function line(){cell();if(row.some(x=>x.trim())){if(out.length>=LIMIT_ROWS)throw Error('The list is limited to 20,000 entries.');out.push(row)}row=[]}
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++}else quoted=false}else field+=c;continue}
+    if(c==='"'&&field===''){quoted=true;continue}
+    if(c===delimiter){cell();continue}
+    if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;line();continue}
+    field+=c;
+  }
+  if(quoted)throw Error('The file has an unclosed quote. Check the CSV and try again.');
+  if(row.length||field)line();
+  return out;
+}
+function textRows(text, ext){
+  text=text.replace(/^\uFEFF/,'');
+  if(ext==='txt'&&!text.includes('\t')){
+    const rows=text.split(/\r\n|\r|\n/).map(s=>[s]).filter(r=>r[0].trim());
+    if(rows.length>LIMIT_ROWS)throw Error('The list is limited to 20,000 entries.');
+    return rows;
+  }
+  const first=text.split(/\r\n|\r|\n/).find(s=>s.trim())||'';
+  if(/^sep=[,;\t]$/i.test(first))return delimited(text.slice(text.indexOf(first)+first.length).replace(/^[\r\n]+/,''),first.at(-1));
+  const counts={',':0,';':0,'\t':0};let quoted=false;
+  for(let i=0;i<first.length;i++){
+    const c=first[i];
+    if(c==='"'){if(quoted&&first[i+1]==='"')i++;else quoted=!quoted}
+    else if(!quoted&&Object.hasOwn(counts,c))counts[c]++;
+  }
+  const d=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+  return delimited(text,d);
+}
+function openZip(buf){
+  const a=new Uint8Array(buf), v=new DataView(buf), items=new Map();
+  const check=(p,n)=>{if(p<0||n<0||p+n>a.length)throw Error('This Excel file is incomplete or damaged.')};
+  const u16=p=>{check(p,2);return v.getUint16(p,true)};
+  const u32=p=>{check(p,4);return v.getUint32(p,true)};
+  let end=a.length-22;
+  for(;end>=Math.max(0,a.length-65557);end--)if(u32(end)===0x06054b50&&end+22+u16(end+20)===a.length)break;
+  if(end<Math.max(0,a.length-65557)||u16(end+4)||u16(end+6))throw Error('That does not look like an unprotected .xlsx workbook.');
+  let pos=u32(end+16), total=u16(end+10);
+  if(total>4000||pos>end)throw Error('This workbook is too complex. Save its participant tab as CSV.');
+  for(let i=0;i<total;i++){
+    if(u32(pos)!==0x02014b50)throw Error('This Excel file is incomplete or damaged.');
+    const flags=u16(pos+8),method=u16(pos+10),compressed=u32(pos+20),raw=u32(pos+24);
+    const nameLen=u16(pos+28),extra=u16(pos+30),comment=u16(pos+32),offset=u32(pos+42);
+    check(pos+46,nameLen+extra+comment);
+    const name=new TextDecoder().decode(a.subarray(pos+46,pos+46+nameLen));
+    items.set(name,{flags,method,compressed,raw,offset});pos+=46+nameLen+extra+comment;
+  }
+  return {has:name=>items.has(name),async read(name){
+    const f=items.get(name);if(!f)throw Error('A needed worksheet component could not be read.');
+    if(f.raw>LIMIT_BYTES||f.flags&1)throw Error('This worksheet is too large or protected. Export the list as CSV.');
+    if(u32(f.offset)!==0x04034b50)throw Error('This Excel file is incomplete or damaged.');
+    const start=f.offset+30+u16(f.offset+26)+u16(f.offset+28);
+    check(start,f.compressed);
+    let bytes=a.subarray(start,start+f.compressed);
+    if(f.method===8){
+      if(typeof DecompressionStream==='undefined')throw Error('Excel import needs a recent Chrome or Edge. CSV and TXT also work.');
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      const reader=stream.getReader();let size=0;const parts=[];
+      try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>LIMIT_BYTES||size>f.raw){await reader.cancel();throw Error('This worksheet exceeds the import size limit.')}parts.push(value)}}finally{reader.releaseLock()}
+      bytes=new Uint8Array(size);let p=0;for(const part of parts){bytes.set(part,p);p+=part.byteLength}
+    }else if(f.method!==0)throw Error('This workbook uses a format not supported here. Save it as CSV.');
+    if(bytes.byteLength!==f.raw)throw Error('This Excel file is incomplete or damaged.');
+    return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+  }};
+}
+function xmlDoc(s){
+  if(/<!DOCTYPE|<!ENTITY/i.test(s))throw Error('This workbook contains unsupported XML.');
+  const doc=new DOMParser().parseFromString(s,'application/xml');
+  if(doc.getElementsByTagNameNS('*','parsererror').length)throw Error('A worksheet could not be read. Save it as CSV.');
+  return doc;
+}
+const xmlFind=(doc,name)=>Array.from(doc.getElementsByTagNameNS('*',name));
+function internalPath(base,target){
+  if(!target||/[:\\?#]/.test(target))throw Error('This workbook has an unsupported worksheet link.');
+  const p=target.startsWith('/')?[]:base.split('/').filter(Boolean);
+  for(const bit of target.split('/')){if(!bit||bit==='.')continue;if(bit==='..'){if(!p.length)throw Error('Invalid worksheet link.');p.pop()}else p.push(bit)}
+  return p.join('/');
+}
+function colIndex(ref){
+  const m=/^([A-Z]+)\d+$/i.exec(ref||'');if(!m)return -1;let c=0;
+  for(const l of m[1].toUpperCase())c=c*26+l.charCodeAt(0)-64;
+  return c-1;
+}
+async function xlsxBook(bytes){
+  const zip=openZip(bytes);
+  const wb=xmlDoc(await zip.read('xl/workbook.xml')), rel=xmlDoc(await zip.read('xl/_rels/workbook.xml.rels'));
+  const rels=xmlFind(rel,'Relationship').filter(r=>r.getAttribute('TargetMode')!=='External');
+  const getRel=id=>rels.find(r=>r.getAttribute('Id')===id);
+  const sheets=xmlFind(wb,'sheet').flatMap(s=>{
+    const id=Array.from(s.attributes).find(a=>a.localName==='id')?.value;
+    const r=getRel(id);
+    if(!r?.getAttribute('Type')?.endsWith('/worksheet')||s.getAttribute('state')==='veryHidden'||s.getAttribute('state')==='hidden')return [];
+    return [{name:s.getAttribute('name'),path:internalPath('xl',r.getAttribute('Target'))}]
+  });
+  if(!sheets.length)throw Error('No visible worksheet was found.');
+  let shared=[];
+  const sr=rels.find(r=>r.getAttribute('Type')?.endsWith('/sharedStrings'));
+  const sp=sr?internalPath('xl',sr.getAttribute('Target')):'xl/sharedStrings.xml';
+  if(zip.has(sp))shared=xmlFind(xmlDoc(await zip.read(sp)),'si').map(e=>xmlFind(e,'t').filter(t=>t.parentElement?.localName!=='rPh').map(t=>t.textContent).join(''));
+  return {sheets,async read(i){
+    const doc=xmlDoc(await zip.read(sheets[i].path)),out=[];
+    for(const r of xmlFind(doc,'row')){
+      const row=[];let next=0;
+      for(const c of Array.from(r.children).filter(x=>x.localName==='c')){
+        const n=colIndex(c.getAttribute('r'));const j=n>=0?n:next;next=j+1;
+        if(j>=LIMIT_COLS)continue;
+        const typ=c.getAttribute('t'), val=Array.from(c.children).find(x=>x.localName==='v')?.textContent||'';
+        row[j]=typ==='s'&&val!==''?(shared[Number(val)]??''):typ==='inlineStr'?xmlFind(c,'t').map(t=>t.textContent).join(''):typ==='e'?'':val;
+      }
+      if(row.some(x=>x.trim())){if(out.length>=LIMIT_ROWS)throw Error('The list is limited to 20,000 entries.');out.push(row)}
+    }
+    return out;
+  }};
+}
+function headerKey(s){return normalize(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+const nameHead=new Set(['name','fullname','participant','participants','participantname','employeename','staffname','entry','entries','pangalan']);
+const ticketHead=new Set(['ticket','ticketno','ticketnumber','ticketid','rafflenumber','raffleticket','entrynumber','entryid']);
+const genericHead=new Set(['no','number','id','email','department','office','municipality','firstname','lastname','middlename','first','last','row']);
+let importRows=[];
+function setImpNote(s){$imp('importNote').textContent=s}
+function option(select,value,label){
+  const el=document.createElement('option');el.value=String(value);el.textContent=label;select.append(el);
+}
+function letters(i){let s='';for(i++;i>0;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s}
+function columns(auto=false){
+  const name=$imp('importName'), ticket=$imp('importTicket'), header=$imp('importHeader');
+  const indices=[...new Set(importRows.flatMap(r=>Object.keys(r).filter(k=>r[k]?.trim()).map(Number)))].sort((a,b)=>a-b);
+  const head=importRows[0]||[];
+  const oldName=name.value,oldTicket=ticket.value;name.replaceChildren();ticket.replaceChildren();option(ticket,'','None');
+  const nameCol=indices.find(i=>nameHead.has(headerKey(head[i]))),ticketCol=indices.find(i=>ticketHead.has(headerKey(head[i])));
+  if(auto)header.checked=nameCol!==undefined||ticketCol!==undefined||((indices.length>=2)&&indices.filter(i=>genericHead.has(headerKey(head[i]))).length>=2);
+  for(const i of indices){
+    const title=letters(i)+(header.checked&&head[i]?' · '+normalize(head[i]).slice(0,75):'');
+    option(name,i,title);option(ticket,i,title);
+  }
+  name.value=auto?String(nameCol??(indices.length===1?indices[0]:'')):oldName;
+  ticket.value=auto&&ticketCol!==undefined&&String(ticketCol)!==name.value?String(ticketCol):auto?'':oldTicket;
+  if(name.value===''){const hint=document.createElement('option');hint.value='';hint.textContent='Choose a column';name.prepend(hint);name.value=''}
+  if(!header.checked&&auto&&name.value==='')ticket.value='';
+  previewImport();
+}
+function mapImport(){
+  const name=$imp('importName').value,ticket=$imp('importTicket').value, header=$imp('importHeader').checked;
+  if(name==='')return {error:'Choose the column that contains the participant name or ticket.'};
+  if(name===ticket)return {error:'Choose a different ticket column or select None.'};
+  const list=[],used=new Set(),usedTickets=new Set();let duplicates=0,blanks=0,long=0;
+  for(const row of importRows.slice(header?1:0)){
+    const label=normalize(row[Number(name)]||'');const t=ticket===''?'':normalize(row[Number(ticket)]||'');
+    if(!label){blanks++;continue}
+    const entry=label+(t?' · '+t:'');if(entry.length>120){long++;continue}
+    const id=identity(entry), tk=identity(t);
+    if(used.has(id)||(tk&&usedTickets.has(tk))){duplicates++;continue}
+    used.add(id);if(tk)usedTickets.add(tk);list.push(entry);
+  }
+  if(long)return {error:long+' entries are over 120 characters. Shorten them in the file and try again.'};
+  if(list.length>20000)return {error:'The list is limited to 20,000 entries.'};
+  return {list,duplicates,blanks};
+}
+function previewImport(){
+  const info=mapImport(), list=$imp('importPreview');list.replaceChildren();
+  $imp('applyImport').disabled=Boolean(info.error||!info.list?.length);
+  if(info.error){setImpNote(info.error);return}
+  setImpNote(info.list.length+' unique entries ready'+(info.duplicates?' · '+info.duplicates+' duplicates skipped':'')+(info.blanks?' · '+info.blanks+' unnamed rows skipped':'')+'.'+(!info.list.length?' Check your column and header settings.':''));
+  for(const s of info.list.slice(0,5)){const li=document.createElement('li');li.textContent=s;list.append(li)}
+}
+async function loadImportTab(){
+  const seq=++importSeq;importRows=[];$imp('applyImport').disabled=true;$imp('importPreview').replaceChildren();setImpNote('Reading the list…');
+  try{
+    const rows=await book.read(Number($imp('importSheet').value));
+    if(seq!==importSeq)return;
+    if(!rows.length)throw Error('This sheet is empty. Choose another worksheet or file.');
+    importRows=rows;columns(true);
+  }catch(e){if(seq===importSeq)setImpNote(e.message||'This sheet could not be read.')}
+}
+async function pickImport(file){
+  if(!file||busy||state().entries.length)return;
+  const seq=++importSeq;
+  try{
+    if(file.size>LIMIT_BYTES)throw Error('File is too large. Use an Excel, CSV, or TXT file under 15 MB.');
+    const ext=file.name.split('.').pop().toLowerCase();
+    if(!['xlsx','csv','txt','tsv'].includes(ext))throw Error('Choose an .xlsx, .csv, .tsv, or .txt file.');
+    note('Reading '+file.name+'…');
+    const bytes=await file.arrayBuffer();
+    const data=ext==='xlsx'?await xlsxBook(bytes):{sheets:[{name:'Participant list'}],read:async()=>textRows(decodeList(bytes),ext)};
+    if(seq!==importSeq||busy||state().entries.length)return;
+    book=data;
+    const select=$imp('importSheet');select.replaceChildren();data.sheets.forEach((s,i)=>option(select,i,s.name));
+    $imp('importSheetGroup').hidden=data.sheets.length<2;
+    $imp('importFileName').textContent=file.name;
+    note('');
+    $imp('importDialog').showModal();
+    await loadImportTab();
+  }catch(e){if(seq===importSeq)note(e.message||'Could not open that file.')}
+}
+$imp('uploadList').onclick=()=>$imp('uploadPicker').click();
+$imp('uploadPicker').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';pickImport(f)});
+$imp('importSheet').addEventListener('change',loadImportTab);
+$imp('importHeader').addEventListener('change',()=>columns());
+for(const id of ['importName','importTicket'])$imp(id).addEventListener('change',previewImport);
+$imp('cancelImport').onclick=()=>$imp('importDialog').close();
+$imp('importDialog').addEventListener('close',()=>{importSeq++;book=null;importRows=[]});
+$imp('applyImport').onclick=()=>{
+  const mapped=mapImport();if(mapped.error||!mapped.list.length||busy||state().entries.length)return;
+  function apply(){
+    $imp('names').value=mapped.list.join('\n');save();$imp('importDialog').close();
+    note(mapped.list.length+' entries imported.'+(mapped.duplicates?' '+mapped.duplicates+' duplicates skipped.':''));
+  }
+  if(dirty&&$imp('names').value.trim())askAction('Replace the unsaved list?', 'Import '+mapped.list.length+' entries instead of the names you typed.', 'Import entries',apply);
+  else apply();
+};
+
+</script>
+</body>
+</html>

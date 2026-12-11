@@ -1,2 +1,16 @@
-# party-games
-Free browser party games: Duck Race and Paskong Panalo raffle.
+# Party Games by Lio’s POV
+
+Two free, self-contained browser games for parties and group events. Play at [partygames.liospov.com](https://partygames.liospov.com), or download the HTML files and open them in a recent Chrome browser to play offline.
+
+- **Duck Race** — edit the event name in the Host Desk, then add 2–24 racers or try the six house ducks. Use **Projector mode** to open a separate tab for the audience and start each heat from the Host Desk.
+- **Paskong Panalo** — edit the event name, add participants and set the prize. The winner must be confirmed present before the adjustable claim timer expires. Drawn entries sit out later draws.
+
+Both games import Excel (.xlsx), CSV, and TXT. Use one name per line for TXT. For worksheets, a first-row header named Name and an optional Ticket column are recommended. Keep tickets with leading zeroes as text.
+
+## Privacy
+
+The website has no participant-data server, login, trackers, or external runtime assets. Entered names and results stay in the host browser; the Duck Race projector is another local tab. Closing or clearing browser storage may remove local data, so export results before switching devices.
+
+## Source and hosting
+
+The standalone game files and landing page are in public/. The landing page links to each game for immediate play and lets hosts download working offline copies. The site can be served from any static web host; wrangler.jsonc configures deployment to this project's Cloudflare custom domain.
