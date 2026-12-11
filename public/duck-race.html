@@ -35,7 +35,7 @@ body.projection .arena{height:auto;min-height:0}body.projection .mast h1{font-si
 <header><div class="brand"><span class="badge" aria-hidden="true">🦆</span><div><span class="eyebrow">Pool Party · Host Desk</span><span id="eventBrand">Duck Race</span></div></div><div class="toolbar"><a class="home-link" href="https://partygames.liospov.com/"><span aria-hidden="true">⌂</span> Home</a><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="projector" type="button">Projector mode</button></div></header>
 <main>
 <section class="stage" id="stage" tabindex="-1" aria-label="Duck race projection">
-  <div class="mast"><div><span class="eyebrow">Duck Race · Pool Party</span><h1 id="eventTitle">Duck Race</h1></div><div class="row"><span class="race-pill" id="phase">Ready at the pool</span><button id="camera" type="button" hidden aria-pressed="false">Leader close-up</button><button id="screenSound" type="button" aria-pressed="false">Enable sound</button><button id="screenFull" type="button">Full screen</button></div></div>
+  <div class="mast"><div><span class="eyebrow">Duck Race · Pool Party</span><h1 id="eventTitle">Duck Race</h1></div><div class="row"><span class="race-pill" id="phase">Ready at the pool</span><button id="camera" type="button">Wide view</button><button id="screenSound" type="button" aria-pressed="false">Enable sound</button><button id="screenFull" type="button">Full screen</button></div></div>
   <div class="arena" id="arena"><canvas id="pool" role="img" aria-label="Ducks racing in a swimming pool with animated cheering fans on the deck"></canvas>
     <div class="flag" id="flag" hidden><span class="eyebrow" id="flagLabel"></span><strong id="flagMain"></strong><p id="flagSub"></p></div>
   </div>
@@ -66,7 +66,7 @@ const screenOnly=Boolean(screenKey);
 let projectorWindow=null, projectorToken='', controlPort=null, screenPort=null;
 let screenRacers=[], screenConnected=false, screenAudio=false, projectorAudio=false, finishAlarm=0;
 let previewNames=[],eligibleCount=0,screenCount=0,lastSharedRound=null,lastScan=-Infinity,leaderScan=null,sprintShown=false;
-let idleRacers=[],cameraMode='all';
+let idleRacers=[],cameraMode='pack',sentPreview=null;
 if(screenOnly){document.body.classList.add('projection');document.title='Duck Race | Projector'}
 const colors=['#ffdc68','#ff9b81','#aee689','#69dce2','#dbb9f5','#ffed9c','#f794ba','#82c6ff','#ebc382','#9df1c9','#fbc189','#e8d2ff'];
 const house=['Captain Quack','Mango Splash','DJ Pato','Tala Turbo','Bubbles','Siopao'];const poolKey='party-games-duck-race-v1';const CAMERA_SIZE=24,MAP_X=72,MAP_Y=8;
@@ -98,23 +98,29 @@ function roster(){
 function fillIdle(names,count){
   idleRacers=Array.from({length:count},(_,i)=>({name:names[i]||'',i,hue:colors[i%colors.length]}));
 }
-function cameraUI(){
+function nextCamera(){
   const count=round?.racers.length??(screenOnly?screenCount:eligibleCount);
-  $('camera').hidden=count<=CAMERA_SIZE;$('camera').textContent=cameraMode==='leaders'?'Show all ducks':'Leader close-up';
-  $('camera').setAttribute('aria-pressed',String(cameraMode==='leaders'));
+  return cameraMode==='pack'?'wide':cameraMode==='wide'&&count>CAMERA_SIZE?'leaders':'pack';
 }
-$('camera').onclick=()=>{cameraMode=cameraMode==='leaders'?'all':'leaders';cameraUI();lastScan=-Infinity;lastPaint=-Infinity;};
+function cameraUI(){
+  const labels={pack:'Pack close-up',wide:'Wide view',leaders:'Leader close-up'};
+  $('camera').textContent=labels[nextCamera()];
+  $('camera').setAttribute('aria-label','Switch to '+labels[nextCamera()]);
+}
+$('camera').onclick=()=>{cameraMode=nextCamera();cameraUI();lastScan=-Infinity;lastPaint=-Infinity;};
 function visibleRace(){
   const total=round?.racers.length??(screenOnly?screenCount:eligibleCount);
   const all=round?.racers??idleRacers,wide=total>CAMERA_SIZE;
   const shown=wide&&cameraMode==='leaders'?(round?(leaderScan?.leaders??all.slice(0,CAMERA_SIZE)):all.slice(0,CAMERA_SIZE)):all;
-  return {total,shown,compact:wide&&cameraMode==='all'};
+  return {total,shown,pack:cameraMode==='pack',compact:wide&&cameraMode==='wide'};
 }
 function update(){
   if(screenOnly){cameraUI();$('phase').textContent={ready:screenConnected?'Ready at the pool':'Waiting for Host Desk',count:'Starting in…',race:'Race in progress',finish:'Heat finished'}[mode];return}
   const racing=busy(),eligible=available(),count=eligible.length;
-  previewNames=eligible.slice(0,CAMERA_SIZE);eligibleCount=count;
-  if(!round)fillIdle(eligible,count);cameraUI();
+  const changed=count!==previewNames.length||eligible.some((name,i)=>name!==previewNames[i]);
+  if(changed)previewNames=eligible.slice();
+  eligibleCount=count;
+  if(!round&&(changed||idleRacers.length!==count))fillIdle(previewNames,count);cameraUI();
   $('sound').textContent=settings.sound?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(settings.sound));
   $('entries').readOnly=!editing;
   $('upload').hidden=Boolean(settings.entries.length);
@@ -270,7 +276,7 @@ function mainloop(now){
       if(now-lastScan>=230){
         lastScan=now;leaderScan=scanRace(round.racers,t);
         const top=leaderScan.leaders[0],total=round.racers.length;
-        $('lead').textContent='Leading: '+top.name+'  ·  '+leaderScan.finished.toLocaleString()+' of '+total.toLocaleString()+' finished'+(total>CAMERA_SIZE?(cameraMode==='leaders'?'  ·  Leader close-up':'  ·  All ducks on screen'):'');
+        $('lead').textContent='Leading: '+top.name+'  ·  '+leaderScan.finished.toLocaleString()+' of '+total.toLocaleString()+' finished'+(total>CAMERA_SIZE?(cameraMode==='leaders'?'  ·  Leader close-up':cameraMode==='pack'?'  ·  Pack close-up':'  ·  Wide view'):'');
       }
     }
   }
@@ -279,8 +285,9 @@ function mainloop(now){
 function broadcastView(){
   if(screenOnly||!controlPort)return;
   const roundKey=round?.startsAt??null,newRound=roundKey!==lastSharedRound?round:null;
-  controlPort.postMessage({kind:'view',mode,round:newRound,roundKey,racers:previewNames,count:eligibleCount,title:settings.title,eventName:settings.eventName,sound:settings.sound});
-  lastSharedRound=roundKey;
+  const racers=sentPreview!==previewNames?previewNames:null;
+  controlPort.postMessage({kind:'view',mode,round:newRound,roundKey,racers,count:eligibleCount,title:settings.title,eventName:settings.eventName,sound:settings.sound});
+  if(racers)sentPreview=previewNames;lastSharedRound=roundKey;
 }
 function openProjector(){
   if(!screenOnly&&projectorWindow&&!projectorWindow.closed){projectorWindow.focus();return}
@@ -290,7 +297,7 @@ function openProjector(){
     const url=new URL(location.href);url.hash='projector='+projectorToken;
     projectorWindow=window.open(url.href,'_blank');
     if(!projectorWindow){status('Chrome blocked the projector tab. Allow it and click Projector mode again.');return}
-    controlPort?.close();controlPort=null;projectorAudio=false;lastSharedRound=null;
+    controlPort?.close();controlPort=null;projectorAudio=false;lastSharedRound=null;sentPreview=null;
     status('Projector tab opened. Keep this tab for race controls.');
   }catch{status('Could not open the projector. Open this HTML directly in Chrome and try again.')}
 }
@@ -300,7 +307,10 @@ function updateScreenSound(){
 }
 function receiveScreen(view){
   if(view?.kind!=='view')return;
-  screenConnected=true;screenRacers=Array.isArray(view.racers)?view.racers:[];screenCount=view.count??screenRacers.length;showEvent(view.eventName);
+  screenConnected=true;
+  const rosterChanged=Array.isArray(view.racers);
+  if(rosterChanged)screenRacers=view.racers;
+  screenCount=view.count??screenRacers.length;showEvent(view.eventName);
   if(view.roundKey!==null){
     if(view.round&&(!round||round.startsAt!==view.round.startsAt)){
       round={...view.round,start:performance.now()+view.round.startsAt-Date.now()};
@@ -309,7 +319,7 @@ function receiveScreen(view){
       if(view.mode==='finish')end(performance.now());
     }else if(round?.startsAt===view.roundKey&&view.mode==='finish'&&mode!=='finish')end(performance.now());
   }else{
-    round=null;mode='ready';hideFlag();fillIdle(screenRacers,screenCount);
+    round=null;mode='ready';hideFlag();if(rosterChanged||idleRacers.length!==screenCount)fillIdle(screenRacers,screenCount);
     $('lead').textContent=view.title?'Next up: '+view.title+' · Start from the Host Desk.':'Ready. Start the race from the Host Desk.';
   }
   update();
@@ -326,7 +336,7 @@ function runScreen(){
 }
 if(!screenOnly)window.addEventListener('message',e=>{
   if(!projectorWindow||e.source!==projectorWindow||e.data?.kind!=='duck-projector-ready'||e.data.token!==projectorToken||!e.ports[0])return;
-  controlPort?.close();controlPort=e.ports[0];projectorAudio=false;lastSharedRound=null;
+  controlPort?.close();controlPort=e.ports[0];projectorAudio=false;lastSharedRound=null;sentPreview=null;
   controlPort.onmessage=ev=>{
     const data=ev.data;
     if(data?.kind==='finished')finishFromClock(data.startsAt);
@@ -385,6 +395,60 @@ function duck(x,y,s,c,n,t,wake){
   ctx.font='800 8px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#142d36';ctx.fillText(n,-4,2);
   ctx.restore();
 }
+function packPose(r,i,scene){
+  const {Y,F,startX,finishX,course,time,t,total}=scene;
+  const chance=(Math.imul(i+1,2654435761)>>>0)/4294967296;
+  const q=mode==='race'||mode==='finish'?progress(r,time):0;
+  const pos=(1-q)*(-41+(i%13)*3.2+(r.stagger??0)*.28);
+  const x=Math.min(finishX+17,startX+(course-7)*q+pos+(q===1?5+(i%5)*2:0));
+  const pad=total>240?21:47;
+  const y=Y+pad+(F-Y-pad*1.82)*chance+(motion.matches?0:7*Math.sin(t*(2.7+(r.jitter??.5)*2)+(r.phase??i*.9)));
+  return {r,x,y,q};
+}
+function packHat(r,x,y,size){
+  ctx.save();ctx.translate(x,y);ctx.scale(size,size);
+  const tone=colors[(r.i*5+4)%colors.length];
+  switch(r.i%8){
+    case 0:box(3,-22,15,7,3,'#3e66a3');box(7,-17,11,2.6,1,'#fff4c9');box(10,-19,12,3.1,1,'#263d70');break;
+    case 1:box(3,-25,14,10,2,'#242638');box(1,-17,19,3,1.2,'#1a202c');box(4,-20,13,2,1,tone);break;
+    case 2:stroke([[4,-4],[7,-1],[12,-1],[17,-2]],3.4,'#e94558');stroke([[6,-1],[3,5]],2.7,'#f0606b');break;
+    case 3:oval(12,-11,6,3.8,'#263845');oval(14,-11.5,2.4,2,'#8acee2');stroke([[17,-10],[21,-13],[20,-20]],1.7,'#ef6547');break;
+    case 4:box(2,-23,17,8,3,'#fff0ca');box(5,-18,13,3,1,'#b5373a');oval(5,-21,2,2,'#f6d467');break;
+    case 5:for(let j=0;j<3;j++)oval(-12+j*6,1+(j%2)*4,2.1,1.5,tone);break;
+    case 6:stroke([[-1,-2],[4,1],[1,5]],3,'#8247a3');stroke([[4,1],[9,-2],[8,4]],3,'#8247a3');break;
+    default:box(3,-24,14,8,3,'#a751a0');oval(9,-25,4,3,'#fff4d7');break;
+  }
+  ctx.restore();
+}
+function packLabel(r,x,y,size,xMin,xMax,yMin){
+  if(!r.name)return;
+  const main=r.name.split(' · ')[0], label=main.length>21?main.slice(0,20)+'…':main;
+  const font=Math.max(9,Math.min(13,11.3*size));ctx.font='800 '+font+'px system-ui';
+  const w=Math.min(145,ctx.measureText(label).width+12),H=font+7;
+  const left=Math.max(xMin+4,Math.min(xMax-w-4,x-w*.5)), top=Math.max(yMin+4,y-30*size-H);
+  box(left-1,top-1,w+2,H+2,6,'#102c37');
+  box(left,top,w,H,5,'#fff7e6');
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#132b34';
+  ctx.fillText(label,left+w/2,top+H/2+.5,w-6);
+  stroke([[left+w/2,top+H],[left+w/2,top+H+3]],1.8,'#102c37');
+}
+function paintPack(shown,scene){
+  const n=scene.total, detailed=n<=175;
+  if(!detailed&&n>380){
+    for(const [i,r] of shown.entries()){const pose=packPose(r,i,scene);compactDuck(pose.x,pose.y,Math.max(.6,(scene.F-scene.Y)/n),r.hue)}
+    return;
+  }
+  const poses=shown.map(r=>packPose(r,r.i,scene)).sort((a,b)=>a.y-b.y||a.x-b.x);
+  const size=n<=120?1.20:n<=175?1.0:.54;
+  for(const item of poses){
+    const {r,x,y,q}=item, s=size*(.92+(r.i%7)*.027);
+    const moving=mode==='race'&&q<1;
+    const delta=moving?progress(r,scene.time+.06)-progress(r,scene.time-.06):0;
+    const wake=Math.max(.65,Math.min(2.1,.70+delta*105));
+    duck(x,y,s,r.hue,r.i>998?'·':r.i+1,scene.t,wake);
+    if(detailed){packHat(r,x,y,s);packLabel(r,x,y,s,scene.X,scene.B,scene.Y)}
+  }
+}
 function compactDuck(x,y,lane,hue){
   if(lane<1.35){
     ctx.fillStyle=hue;ctx.fillRect(x-1.8,y-0.4,3.6,.9);return;
@@ -412,11 +476,20 @@ function paint(now){
   const water=ctx.createLinearGradient(X,Y,B,F);water.addColorStop(0,'#50cde0');water.addColorStop(.5,'#1599b8');water.addColorStop(1,'#07688c');
   box(X,Y,pwld,phld,20,water);
   const startX=X+73, finishX=B-39, course=finishX-startX;
-  const {total,shown,compact}=visibleRace();
+  const {total,shown,pack,compact}=visibleRace();
   const n=Math.max(1,shown.length), lane=phld/n;
   ctx.save();ctx.beginPath();ctx.roundRect(X,Y,pwld,phld,20);ctx.clip();
+  if(pack){
+    for(let i=0;i<10;i++){
+      const y=Y+7+i*phld/10, shift=motion.matches?0:Math.sin(t*.8+i)*6;
+      ctx.fillStyle=i%2===0?'#d7fff022':'#005f861b';
+      ctx.beginPath();ctx.moveTo(X-3,y);
+      for(let k=0;k<8;k++){const x=X+k*pwld/8;ctx.quadraticCurveTo(x+pwld/16,y+12+shift,x+pwld/8,y)}
+      ctx.lineTo(B+3,y+12);ctx.quadraticCurveTo(X+pwld*.55,y+30+shift,X-3,y+12);ctx.fill();
+    }
+  }
   const band=compact?Math.ceil(n/12):1;
-  for(let i=0;i<n;i+=band){
+  for(let i=0;!pack&&i<n;i+=band){
     const yy=Y+i*lane;if((i/band)%2===0){ctx.fillStyle='#bbfbff16';ctx.fillRect(X,yy,pwld,Math.min(n-i,band)*lane)}
     if(i>0){ctx.setLineDash([11,7]);stroke([[X+7,yy],[B-7,yy]],1,'#d5ffff90');ctx.setLineDash([])}
   }
@@ -425,7 +498,8 @@ function paint(now){
   const tile=9;
   for(let k=0;k<Math.ceil(phld/tile);k++)for(let j=0;j<2;j++){ctx.fillStyle=(k+j)%2?'#143742':'#fff7e2';ctx.fillRect(finishX+j*tile,Y+k*tile,tile,tile)}
   const time=mode==='race'||mode==='finish'?(now-round.start)/1000:0;
-  shown.forEach((r,visualLane)=>{
+  if(pack)paintPack(shown,{total,Y,F,X,B,startX,finishX,course,time,t});
+  else shown.forEach((r,visualLane)=>{
     const y=Y+(visualLane+.5)*lane, s=Math.min(1.43,lane/26), p=mode==='race'||mode==='finish'?progress(r,time):0;
     const offset=r.stagger??(Math.sin(r.i*1.37)*7);
     const advance=compact?-48+(r.i%9)*4+offset*.3:offset;
