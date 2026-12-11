@@ -68,12 +68,13 @@ dialog input[type=checkbox]{width:auto;accent-color:var(--gold);margin-right:.38
 @media(max-width:400px){.imp-columns{grid-template-columns:1fr;gap:4px}}
 
 #prizeLabel{font:700 clamp(1.05rem,2.6vw,1.9rem)/1.16 var(--serif);letter-spacing:.025em;text-transform:none;padding:.58rem 1rem;max-inline-size:min(88%,36ch);text-wrap:balance}body.projector #prizeLabel{font-size:clamp(1.35rem,3.5vw,3.2rem)}
+.home-link{display:inline-flex;align-items:center;gap:.38rem;white-space:nowrap;text-decoration:none;color:#fff9e9;border:1px solid var(--line);border-radius:9px;background:#173d3d;padding:.52rem .78rem;font-weight:700;line-height:1.45}.home-link:hover{background:#28605b}.home-link span{font-size:1.12em;line-height:1}@media(max-width:420px){.home-link{font-size:.73rem;padding:.42rem .55rem}}
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><span class="mark" aria-hidden="true">✦</span><div><span id="eventBrand">Paskong Panalo</span><small class="eyebrow">Christmas Party Raffle</small></div></div>
-  <div class="toolbar"><button id="sound" aria-pressed="true" type="button">Sound on</button><button id="project" type="button">Projector mode</button></div>
+  <div class="toolbar"><a class="home-link" href="https://partygames.liospov.com/"><span aria-hidden="true">⌂</span> Home</a><button id="sound" aria-pressed="true" type="button">Sound on</button><button id="project" type="button">Projector mode</button></div>
 </header>
 <main>
   <section class="stage" id="stage" tabindex="-1" aria-label="Raffle stage">

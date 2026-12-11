@@ -29,9 +29,10 @@ body.projection header,body.projection aside,body.projection footer{display:none
 body.projection .arena{height:auto;min-height:0}body.projection .mast h1{font-size:clamp(1.5rem,4vw,3.45rem)}body.projection .floor{min-height:48px}body.projection #start{display:none}
 @media(max-width:830px){main{grid-template-columns:1fr}.arena{height:clamp(300px,69vw,470px)}header{align-items:flex-start}}
 @media(max-width:420px){.brand{font-size:.94rem}.badge{display:none}.toolbar button{font-size:.72rem;padding:.42rem .52rem}.floor,.mast{padding-inline:11px}}
+.home-link{display:inline-flex;align-items:center;gap:.38rem;white-space:nowrap;text-decoration:none;color:#fff9e9;border:1px solid var(--line);border-radius:9px;background:#173d3d;padding:.52rem .78rem;font-weight:700;line-height:1.45}.home-link:hover{background:#28605b}.home-link span{font-size:1.12em;line-height:1}@media(max-width:420px){.home-link{font-size:.73rem;padding:.42rem .55rem}}
 </style>
 </head><body>
-<header><div class="brand"><span class="badge" aria-hidden="true">🦆</span><div><span class="eyebrow">Pool Party · Host Desk</span><span id="eventBrand">Duck Race</span></div></div><div class="toolbar"><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="projector" type="button">Projector mode</button></div></header>
+<header><div class="brand"><span class="badge" aria-hidden="true">🦆</span><div><span class="eyebrow">Pool Party · Host Desk</span><span id="eventBrand">Duck Race</span></div></div><div class="toolbar"><a class="home-link" href="https://partygames.liospov.com/"><span aria-hidden="true">⌂</span> Home</a><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="projector" type="button">Projector mode</button></div></header>
 <main>
 <section class="stage" id="stage" tabindex="-1" aria-label="Duck race projection">
   <div class="mast"><div><span class="eyebrow">Duck Race · Pool Party</span><h1 id="eventTitle">Duck Race</h1></div><div class="row"><span class="race-pill" id="phase">Ready at the pool</span><button id="camera" type="button" hidden aria-pressed="false">Leader close-up</button><button id="screenSound" type="button" aria-pressed="false">Enable sound</button><button id="screenFull" type="button">Full screen</button></div></div>
