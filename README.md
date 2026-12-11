@@ -1,11 +1,13 @@
 # Party Games by Lio’s POV
 
-Two free, self-contained browser games for parties and group events. Play at [partygames.liospov.com](https://partygames.liospov.com), or download the HTML files and open them in a recent Chrome browser to play offline.
+Free, self-contained browser games for parties and group events. Play at [partygames.liospov.com](https://partygames.liospov.com), or download the HTML files and open them in a recent Chrome browser to play offline.
 
 - **Duck Race** — edit the event name in the Host Desk, then add all your racers to one heat or try the six house ducks. Set the race length in seconds. The auto camera starts wide, zooms in on the pool at halfway, and brings the top ten back to the starting line for a short final heat. The first finalist across wins immediately. Use **Projector mode** to open a separate tab for the audience and start each heat from the Host Desk.
 - **Paskong Panalo** — edit the event name, add participants and set the prize. The winner must be confirmed present before the adjustable claim timer expires. Drawn entries sit out later draws.
 
-Both games import Excel (.xlsx), CSV, and TXT. Use one name per line for TXT. For worksheets, a first-row header named Name and an optional Ticket column are recommended. Keep tickets with leading zeroes as text.
+- **Team Randomizer** — paste names, then choose the number of teams or a maximum team size. Duplicate names are removed, team sizes differ by at most one, and team names and members are shuffled. Use **Space** to reveal one team at a time, or **Reveal all**, then export a CSV.
+
+Duck Race and Paskong Panalo import Excel (.xlsx), CSV, and TXT. Use one name per line for TXT. For worksheets, a first-row header named Name and an optional Ticket column are recommended. Keep tickets with leading zeroes as text.
 
 ## Privacy
 

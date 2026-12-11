@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>Team Randomizer | Party Games</title>
+<style>
+:root{--bg:#0a1e27;--panel:#132f3a;--text:#fff8e8;--muted:#b5ced0;--mint:#a5e8d8;--gold:#ffdb78;--coral:#ffb4a0;--line:#b0e2dd37}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 14% 0,#1c4655 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+button,.home{border:1px solid var(--line);color:var(--text);background:#1a4551;padding:.56rem .87rem;border-radius:10px;font-weight:700;cursor:pointer;text-decoration:none}
+button:hover:enabled,.home:hover{background:#26606b}button:disabled{opacity:.48;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+header,main,footer{max-width:1440px;margin:auto;padding-inline:clamp(14px,4vw,52px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:70px}
+.brand{font-weight:850;font-size:1.15rem;letter-spacing:-.02em}.brand small{display:block;color:var(--mint);font-weight:600;font-size:.78rem;letter-spacing:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:16px;align-items:start;padding-bottom:14px}
+.stage,.desk{border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.stage{padding:clamp(14px,3vw,30px);min-height:420px}
+.stage h1{margin:0 0 4px;font-size:clamp(1.8rem,5vw,3.6rem);letter-spacing:-.05em;line-height:1;overflow-wrap:anywhere}
+.lead{color:var(--muted);margin:0 0 18px}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.team{border:1px solid var(--line);border-radius:14px;background:#0d2832;padding:14px;min-height:150px}
+.team h2{margin:0 0 8px;font-size:1.25rem;color:var(--gold);letter-spacing:-.02em}
+.team ul{margin:0;padding-left:1.1rem}.team li{padding:1px 0;overflow-wrap:anywhere}
+.team.hidden{display:grid;place-items:center;text-align:center;color:var(--muted);border-style:dashed}
+.team.hidden b{display:block;font-size:2.6rem;color:var(--mint);line-height:1}
+.team.pop{animation:pop .45s cubic-bezier(.2,.8,.25,1.1) both}
+@keyframes pop{from{opacity:0;transform:scale(.9) translateY(8px)}to{opacity:1;transform:none}}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.go{background:var(--gold);color:#18303a;border-color:#ffeec0}.go:hover:enabled{background:#ffe798}
+.desk{padding:14px}.desk h2{margin:0 0 6px;font-size:1.3rem}
+label{display:block;color:var(--muted);font-size:.8rem;margin:10px 0 4px}
+input,select,textarea{width:100%;color:var(--text);background:#0a222a;border:1px solid #b0e9df54;border-radius:8px;padding:.48rem .6rem}
+textarea{min-height:150px;max-height:40vh;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.status{color:var(--gold);min-height:1.2em;font-size:.8rem;margin:8px 0 0}
+footer{color:var(--muted);font-size:.74rem;padding-bottom:14px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<header><div class="brand">Team Randomizer<small>Party Games by Lio’s POV</small></div><a class="home" href="https://partygames.liospov.com/">⌂ Home</a></header>
+<main>
+<section class="stage" aria-label="Teams">
+  <h1 id="title" tabindex="-1">Team Randomizer</h1>
+  <p class="lead" id="lead">Add names, choose how to split the group, then shuffle.</p>
+  <div class="teams" id="teams" aria-live="polite"></div>
+  <div class="actions">
+    <button id="reveal" class="go" type="button" disabled>Reveal next team</button>
+    <button id="all" type="button" disabled>Reveal all</button>
+    <button id="again" type="button" disabled>Shuffle again</button>
+    <button id="export" type="button" disabled>Export CSV</button>
+  </div>
+</section>
+<aside class="desk" aria-label="Host controls">
+  <h2>Host desk</h2>
+  <label for="event">Event name</label><input id="event" maxlength="80" autocomplete="off" placeholder="Team Randomizer">
+  <label for="names">Names, one per line</label><textarea id="names" spellcheck="false" placeholder="Juan Cruz&#10;Maria Santos"></textarea>
+  <div class="two">
+    <div><label for="mode">Split by</label><select id="mode"><option value="count">Number of teams</option><option value="size">People per team</option></select></div>
+    <div><label for="n">Amount</label><input id="n" type="number" min="1" max="100" step="1" value="3"></div>
+  </div>
+  <div class="actions"><button id="make" class="go" type="button">Make teams</button><button id="reset" type="button">Clear</button></div>
+  <p class="status" id="status" role="status"></p>
+</aside>
+</main>
+<footer>Works offline. Names and teams stay in this browser. Press Space to reveal the next team.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),KEY='party-games-teams-v1';
+const TEAM_NAMES=['Parol','Sampaguita','Bibingka','Puto Bumbong','Lanzones','Halo-Halo','Tinikling','Jeepney','Mayon','Kalamansi','Sinigang','Lechon'];
+let s={event:'',text:'',mode:'count',n:3,teams:[],shown:0},fresh=false;
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&Array.isArray(r.teams))s={...s,...r}}catch{}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
+const say=t=>{$('status').textContent=t};
+function rnd(n){const b=new Uint32Array(1),lim=4294967296-4294967296%n;do crypto.getRandomValues(b);while(b[0]>=lim);return b[0]%n}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function people(){const seen=new Set();return s.text.split(/\r?\n/).map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>x&&!seen.has(x.normalize('NFC').toLowerCase())&&seen.add(x.normalize('NFC').toLowerCase()))}
+function make(){
+  const p=people(),n=Number(s.n);
+  if(p.length<2){say('Add at least two different names.');return}
+  if(!Number.isInteger(n)||n<1||n>100){say('Enter a whole number from 1 to 100.');return}
+  const k=Math.max(1,Math.min(p.length,s.mode==='count'?n:Math.ceil(p.length/n)));
+  let labels;try{labels=shuffle([...TEAM_NAMES]);shuffle(p)}catch{say('Secure shuffle is unavailable. Open the file in Chrome.');return}
+  const teams=Array.from({length:k},(_,i)=>({name:labels[i%labels.length]+(i>=labels.length?' '+(Math.floor(i/labels.length)+1):''),members:[]}));
+  p.forEach((m,i)=>teams[i%k].members.push(m));
+  s.teams=teams;s.shown=0;fresh=true;persist();say(k+' teams ready. Reveal them one at a time.');render();$('title').focus()
+}
+function render(){
+  const t=s.teams,box=$('teams');box.replaceChildren();
+  $('title').textContent=s.event||'Team Randomizer';document.title=(s.event||'Team Randomizer')+' | Party Games';
+  t.forEach((team,i)=>{
+    const d=document.createElement('article');
+    if(i<s.shown){
+      d.className='team'+(fresh&&i===s.shown-1?' pop':'');
+      const h=document.createElement('h2');h.textContent='Team '+team.name;
+      const ul=document.createElement('ul');team.members.forEach(m=>{const li=document.createElement('li');li.textContent=m;ul.append(li)});
+      d.append(h,ul)
+    }else{
+      d.className='team hidden';const b=document.createElement('b');b.textContent='?';
+      const p=document.createElement('span');p.textContent=team.members.length+(team.members.length===1?' person':' people');d.append(b,p)
+    }
+    box.append(d)
+  });
+  const left=t.length-s.shown;
+  $('lead').textContent=!t.length?'Add names, choose how to split the group, then shuffle.':left?left+(left===1?' team':' teams')+' still hidden.':'All teams revealed.';
+  $('reveal').disabled=!left;$('all').disabled=!left;$('again').disabled=!t.length;$('export').disabled=!t.length||left>0;
+}
+function revealNext(){if(s.shown<s.teams.length){s.shown++;fresh=true;persist();render()}}
+function csvCell(v){let x=String(v);if(/^\s*[=+\-@\t\r\n]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'}
+function exportCsv(){
+  const rows=[['Team','Participant'],...s.teams.flatMap(t=>t.members.map(m=>[t.name,m]))];
+  const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='teams.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+$('event').value=s.event;$('names').value=s.text;$('mode').value=s.mode;$('n').value=s.n;
+$('event').oninput=e=>{s.event=e.target.value.trim().slice(0,80);persist();render()};
+$('names').oninput=e=>{s.text=e.target.value;persist()};
+$('mode').onchange=e=>{s.mode=e.target.value;persist()};
+$('n').oninput=e=>{s.n=Number(e.target.value);persist()};
+$('make').onclick=make;$('again').onclick=make;$('reveal').onclick=revealNext;
+$('all').onclick=()=>{s.shown=s.teams.length;fresh=false;persist();render()};
+$('export').onclick=exportCsv;
+$('reset').onclick=()=>{s.text='';s.teams=[];s.shown=0;$('names').value='';persist();say('Cleared.');render()};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target.closest('input,textarea,select,button,a')){e.preventDefault();revealNext()}});
+fresh=false;render();
+</script></body></html>
