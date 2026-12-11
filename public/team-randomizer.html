@@ -37,6 +37,11 @@ textarea{min-height:150px;max-height:40vh;resize:vertical}
 footer{color:var(--muted);font-size:.74rem;padding-bottom:14px}
 @media(max-width:800px){main{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+dialog{width:min(510px,calc(100% - 26px));max-height:90vh;overflow:auto;background:#12303c;color:var(--text);border:1px solid var(--mint);border-radius:14px;padding:18px}
+dialog::backdrop{background:#06131cdd}dialog h2{margin:.15rem 0}dialog p,dialog li{overflow-wrap:anywhere}
+#listPreview{padding-left:1.4rem;max-height:150px;overflow:auto;margin:.6rem 0;color:var(--muted)}.import-tip{color:var(--muted);font-size:.75rem;margin:5px 0 10px}
+#listHeader{width:auto;margin-right:.38rem;accent-color:var(--mint)}#listControls[hidden]{display:none}
 </style></head><body>
 <header><div class="brand">Team Randomizer<small>Party Games by Lio’s POV</small></div><a class="home" href="https://partygames.liospov.com/">⌂ Home</a></header>
 <main>
@@ -54,6 +59,8 @@ footer{color:var(--muted);font-size:.74rem;padding-bottom:14px}
 <aside class="desk" aria-label="Host controls">
   <h2>Host desk</h2>
   <label for="event">Event name</label><input id="event" maxlength="80" autocomplete="off" placeholder="Team Randomizer">
+  <div class="actions" style="margin-top:7px"><button id="uploadNames" type="button">Upload list</button><input id="uploadPicker" type="file" accept=".txt,.csv,text/plain,text/csv" hidden></div>
+  <p class="import-tip">Upload TXT or CSV, or paste one name per line.</p>
   <label for="names">Names, one per line</label><textarea id="names" spellcheck="false" placeholder="Juan Cruz&#10;Maria Santos"></textarea>
   <div class="two">
     <div><label for="mode">Split by</label><select id="mode"><option value="count">Number of teams</option><option value="size">People per team</option></select></div>
@@ -64,6 +71,16 @@ footer{color:var(--muted);font-size:.74rem;padding-bottom:14px}
 </aside>
 </main>
 <footer>Works offline. Names and teams stay in this browser. Press Space to reveal the next team.</footer>
+<dialog id="listDialog" aria-labelledby="listDialogTitle">
+  <h2 id="listDialogTitle">Preview names</h2><p class="import-tip" id="listFile"></p>
+  <div id="listControls">
+    <label><input id="listHeader" type="checkbox"> First row contains column labels</label>
+    <label for="listColumn">Column with names</label><select id="listColumn"></select>
+  </div>
+  <p id="listInfo" class="status" role="status"></p><ol id="listPreview"></ol>
+  <p class="import-tip" id="listImpact">Using the new list replaces the current names and clears any existing teams.</p>
+  <div class="actions"><button id="useList" class="go" type="button">Use list</button><button id="cancelList" type="button">Cancel</button></div>
+</dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),KEY='party-games-teams-v1';
@@ -74,7 +91,9 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
 const say=t=>{$('status').textContent=t};
 function rnd(n){const b=new Uint32Array(1),lim=4294967296-4294967296%n;do crypto.getRandomValues(b);while(b[0]>=lim);return b[0]%n}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function people(){const seen=new Set();return s.text.split(/\r?\n/).map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>x&&!seen.has(x.normalize('NFC').toLowerCase())&&seen.add(x.normalize('NFC').toLowerCase()))}
+function cleanName(s){return String(s??'').trim().replace(/\s+/g,' ')}
+function uniqueNames(names){const seen=new Set();return names.map(cleanName).filter(x=>{const k=x.normalize('NFC').toLowerCase();if(!k||seen.has(k))return false;seen.add(k);return true})}
+function people(){return uniqueNames(s.text.split(/\r\n|\r|\n/))}
 function make(){
   const p=people(),n=Number(s.n);
   if(p.length<2){say('Add at least two different names.');return}
@@ -121,6 +140,109 @@ $('make').onclick=make;$('again').onclick=make;$('reveal').onclick=revealNext;
 $('all').onclick=()=>{s.shown=s.teams.length;fresh=false;persist();render()};
 $('export').onclick=exportCsv;
 $('reset').onclick=()=>{s.text='';s.teams=[];s.shown=0;$('names').value='';persist();say('Cleared.');render()};
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target.closest('input,textarea,select,button,a')){e.preventDefault();revealNext()}});
+document.addEventListener('keydown',e=>{if($('listDialog').open)return;if(e.code==='Space'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target.closest('input,textarea,select,button,a')){e.preventDefault();revealNext()}});
+
+const LIMIT_ROWS=50001,LIMIT_COLS=128,LIMIT_BYTES=10*1024*1024;
+function decodeList(bytes){
+  const a=new Uint8Array(bytes);
+  if(a[0]===255&&a[1]===254)return new TextDecoder('utf-16le').decode(a);
+  if(a[0]===254&&a[1]===255)return new TextDecoder('utf-16be').decode(a);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(a)}catch{return new TextDecoder('windows-1252').decode(a)}
+}
+function delimited(text, delimiter){
+  const out=[];let row=[],field='',quoted=false;
+  function cell(){if(row.length>=LIMIT_COLS)throw Error('The file has too many columns. Keep the name and ticket columns only.');row.push(field);field=''}
+  function line(){cell();if(row.some(x=>x.trim())){if(out.length>=LIMIT_ROWS)throw Error('The list is limited to 20,000 entries.');out.push(row)}row=[]}
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++}else quoted=false}else field+=c;continue}
+    if(c==='"'&&field===''){quoted=true;continue}
+    if(c===delimiter){cell();continue}
+    if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;line();continue}
+    field+=c;
+  }
+  if(quoted)throw Error('The file has an unclosed quote. Check the CSV and try again.');
+  if(row.length||field)line();
+  return out;
+}
+function textRows(text, ext){
+  text=text.replace(/^\uFEFF/,'');
+  if(ext==='txt'&&!text.includes('\t')){
+    const rows=text.split(/\r\n|\r|\n/).map(s=>[s]).filter(r=>r[0].trim());
+    if(rows.length>LIMIT_ROWS)throw Error('The list is limited to 20,000 entries.');
+    return rows;
+  }
+  const first=text.split(/\r\n|\r|\n/).find(s=>s.trim())||'';
+  if(/^sep=[,;\t]$/i.test(first))return delimited(text.slice(text.indexOf(first)+first.length).replace(/^[\r\n]+/,''),first.at(-1));
+  const counts={',':0,';':0,'\t':0};let quoted=false;
+  for(let i=0;i<first.length;i++){
+    const c=first[i];
+    if(c==='"'){if(quoted&&first[i+1]==='"')i++;else quoted=!quoted}
+    else if(!quoted&&Object.hasOwn(counts,c))counts[c]++;
+  }
+  const d=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+  return delimited(text,d);
+}
+
+const recognizedNames=new Set(['name','fullname','firstnameandlastname','participant','participantname','guest','guestname','employeename','pangalan']);
+const headerLabel=s=>cleanName(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+let rowsToImport=[],importSeq=0;
+function previewNames(){
+  const idx=Number($('listColumn').value)||0, data=rowsToImport.slice($('listHeader').checked?1:0);
+  const raw=data.map(r=>cleanName(r[idx])).filter(Boolean), names=uniqueNames(raw);
+  const blanks=data.length-raw.length, dupes=raw.length-names.length;
+  $('listInfo').textContent=names.length+' unique names'+(dupes?' · '+dupes+' duplicates skipped':'')+(blanks?' · '+blanks+' blank rows skipped':'')+'.'+(names.length<2?' Add at least two names to make teams.':'');
+  const list=$('listPreview');list.replaceChildren();
+  for(const name of names.slice(0,6)){const li=document.createElement('li');li.textContent=name;list.append(li)}
+  $('useList').disabled=names.length===0;
+  return names;
+}
+function importColumns(preselect){
+  const select=$('listColumn'), header=rowsToImport[0]??[], prev=preselect??Number(select.value);
+  const columns=rowsToImport.reduce((n,row)=>Math.max(n,row.length),1);
+  select.replaceChildren();
+  for(let i=0;i<columns;i++){
+    const opt=document.createElement('option');opt.value=String(i);
+    opt.textContent='Column '+(i+1)+($('listHeader').checked&&header[i]?' · '+cleanName(header[i]).slice(0,80):'');
+    select.append(opt);
+  }
+  select.value=String(prev>=0&&prev<columns?prev:0);
+  previewNames();
+}
+async function pickList(file){
+  if(!file)return;
+  const seq=++importSeq;
+  try{
+    if(file.size>LIMIT_BYTES)throw Error('Choose a TXT or CSV file under 10 MB.');
+    const ext=file.name.split('.').at(-1).toLowerCase();
+    if(!['csv','txt'].includes(ext))throw Error('Choose a .txt or .csv file.');
+    const text=decodeList(await file.arrayBuffer());
+    if(seq!==importSeq)return;
+    const rows=textRows(text,ext);
+    if(!rows.length)throw Error('That file has no names.');
+    rowsToImport=rows;
+    const head=ext==='csv'?rows[0].findIndex(s=>recognizedNames.has(headerLabel(s))):-1;
+    $('listHeader').checked=head>=0;
+    $('listControls').hidden=ext==='txt'&&rows.every(r=>r.length===1);
+    $('listFile').textContent=file.name;
+    $('listImpact').hidden=!s.text.trim()&&!s.teams.length;
+    importColumns(head>=0?head:0);
+    $('listDialog').showModal();
+  }catch(e){if(seq===importSeq)say(e.message||'Could not read the selected file.')}
+}
+$('uploadNames').onclick=()=>$('uploadPicker').click();
+$('uploadPicker').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';pickList(file)});
+$('listColumn').addEventListener('change',previewNames);
+$('listHeader').addEventListener('change',()=>importColumns());
+$('cancelList').onclick=()=>$('listDialog').close();
+$('listDialog').addEventListener('close',()=>{rowsToImport=[];importSeq++});
+$('useList').onclick=()=>{
+  const names=previewNames();if(!names.length)return;
+  s.text=names.join('\n');s.teams=[];s.shown=0;fresh=false;
+  $('names').value=s.text;persist();render();$('listDialog').close();
+  say(names.length+' names imported. Choose the split, then click Make teams.');
+  $('mode').focus();
+};
+
 fresh=false;render();
 </script></body></html>
