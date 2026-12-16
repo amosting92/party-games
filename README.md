@@ -11,8 +11,15 @@ Duck Race and Paskong Panalo import Excel (.xlsx), CSV, and TXT. Use one name pe
 
 ## Privacy
 
-The website has no participant-data server, login, trackers, or external runtime assets. Entered names and results stay in the host browser; the Duck Race projector is another local tab. Closing or clearing browser storage may remove local data, so export results before switching devices.
+The three offline games have no participant-data server, login, trackers, or external runtime assets. Entered names and results stay in the host browser; the Duck Race projector is another local tab. Closing or clearing browser storage may remove local data, so export results before switching devices.
 
 ## Source and hosting
 
 The standalone game files and landing page are in public/. The landing page links to each game for immediate play and lets hosts download working offline copies. The site can be served from any static web host; wrangler.jsonc configures deployment to this project's Cloudflare custom domain.
+
+## Social Night Awards (online)
+
+Deploy wrangler.jsonc with Workers Assets and SQLite Durable Objects. Set Worker secrets ADMIN_EMAIL (one super admin), GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Register https://partygames.liospov.com/api/awards/callback as the Google web OAuth redirect. Test on a separate Worker with its own redirect before production.
+
+Open /social-night-awards?host and sign in. Latest login replaces the previous host session (8 hours). Start nominations, distribute one private pass per guest, and open ?stage on the projector. Guests open /social-night-awards and reuse passes across awards. One ballot per pass per round. Anyone with a pass can use it. Use display names with consent. Finalists and winners are public. Host advances after timeout or early close. Zero votes reopens the same phase. Download passes privately and delete the download after the event. Event settings > Erase event clears the server event including names, tallies, winners and passes. Sign out and close host tabs.
+
