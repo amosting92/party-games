@@ -1,0 +1,76 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Social Night Awards | Party Games</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#231338;color:#fff4df;font:17px/1.5 system-ui}body:before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(circle at 75% 48%,#ffe392 0 11vw,transparent 11.1vw),linear-gradient(#411c69,#ce507a 38%,#ff9d68 62%,#332049)}
+body:after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#953764,#28143e 80%);clip-path:polygon(0 52%,12% 40%,35% 67%,49% 56%,68% 68%,87% 45%,100% 56%,100% 100%,0 100%)}
+main{max-width:680px;margin:auto;padding:24px 18px}nav{display:flex;justify-content:space-between;font-size:14px}a{color:inherit}header{text-align:center;margin:5vh auto 28px}small{letter-spacing:.21em;text-transform:uppercase;font-weight:800;color:#ffdf98}h1{font:italic bold clamp(48px,8vw,78px)/.95 Georgia;margin:12px 0;text-shadow:0 4px #863656}section{background:#231335f5;border:1px solid #ffffff40;border-radius:24px;padding:clamp(18px,4vw,32px);box-shadow:0 22px 60px #24082d50;overflow-wrap:anywhere}
+h2{font-size:2em;margin:0}button,input,textarea,select,.btn{display:block;width:100%;border:0;border-radius:12px;font:inherit;padding:13px;margin:8px 0 16px;background:#453056;color:white}button,.btn{background:#ffcf77;color:#351938;font-weight:800;text-align:center;cursor:pointer}button:hover{background:#ffe2a9}time{font:700 2em monospace;color:#ffcc82}#msg{background:#7d2244;text-align:center}body.stage main{max-width:1100px;text-align:center;font-size:clamp(20px,3vw,44px)}.stage nav{display:none}strong{color:#ffdc88;font-size:1.6em}summary{cursor:pointer}details{margin:16px 0}p{margin:10px 0}
+</style>
+<main><nav><a href="/">← Party Games</a><a href="?">Vote</a><a href="?host">Host Desk</a><a href="?stage" target=_blank>Projector ↗</a></nav>
+<header><small>✦ Genesis 2027 ✦</small><h1>Social Night Awards</h1></header>
+<section><div id=msg role=alert></div><div id=view>Connecting…</div></section></main>
+<script>
+const query=new URLSearchParams(location.search),stage=query.has('stage'),host=query.has('host')
+if(stage)document.body.className='stage'
+const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let state={},key='',offset=0,busy=false
+async function api(action,data){
+ let r=await fetch('/api/awards/'+action,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'})
+ if(r.redirected&&action==='join')return
+ let result=await r.json()
+ if(!r.ok)throw Error(result.error)
+ return result
+}
+function tick(){
+ let t=Math.max(0,Math.ceil((state.end-Date.now()-offset)/1000))
+ if($('clock'))$('clock').textContent=t?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):'Closed'
+}
+function render(s){
+ let x=s.title?'<small>'+s.phase+'</small><h2>'+esc(s.title)+'</h2>'+(s.winner?'<strong>★ '+esc(s.winner)+'</strong>':'<time id=clock></time><p id=count></p>'):''
+ if(stage)return (x||'Waiting for the host')+(!s.winner?'<p>'+(s.phase==='Nominations'?[]:s.choices||[]).map(esc).join(' · ').replace(/^undefined$/,'')+'</p><p>'+location.host+'/social-night-awards</p>':'')
+ if(host){
+  if(!s.admin)return '<h2>Host Desk</h2><a class=btn href="/api/awards/login">Sign in with Google</a>'
+  if(s.codes)x+='<details><summary>Guest passes ('+s.codes.length+')</summary>Give each guest one private pass for all awards.<textarea readonly rows=6>'+s.codes.join('\n')+'</textarea><button onclick="download()">Download passes</button></details>'
+  if(!s.winner&&s.title)x+='<details><summary>Host counts</summary><div id=tally></div></details>'
+  if(s.history?.length)x+='<p>'+s.history.map(a=>esc(a.title)+' · '+esc(a.winner)).join('<br>')+'</p>'
+  if(!s.title||s.winner)x+='<label>Award<input id=title maxlength=100 placeholder="Best dressed"></label><label>Nominees, one per line<textarea id=names rows=5>'+esc(sessionStorage.roster||'')+'</textarea></label>'+(!s.codes?'<label>Guest passes<input id=size type=number value=100></label>':'')
+  if(!s.open)x+='<label>Minutes for the next round<input type=number id=minutes min=1 max=120 value=3></label>'
+  let action=s.open?'close':!s.title||s.winner?'start':'advance'
+  let label=s.open?'Close early':action==='start'?'Start nominations':!s.total?'Reopen round':s.phase==='Nominations'?'Start final vote':s.counts.filter(n=>n===Math.max(...s.counts)).length>1?'Start runoff':'Reveal winner'
+  return x+'<button data-act='+action+'>'+label+'</button><details><summary>Event settings</summary><button data-act=logout>Sign out</button><button data-act=clear>Erase event and passes</button></details>'
+ }
+ if(!s.title)return 'Waiting for the host to start nominations.'
+ if(s.winner)return x
+ if(!s.guest)return x+'<label>Enter your private guest pass<input id=code maxlength=8 autocomplete=off></label><button data-act=join>Join event</button>'
+ if(!s.open||s.voted)return x+(s.voted?'✓ Ballot recorded. ':'Round closed. ')+'Wait here for the next round.'
+ return x+'<label>Choose one name<select id=pick><option value="">Select…</option>'+s.choices.map((n,i)=>'<option value='+i+'>'+esc(n)+'</option>').join('')+'</select></label><button data-act=vote>Submit '+(s.phase==='Nominations'?'nomination':'vote')+'</button>'
+}
+function download(){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([state.codes.join('\n')],{type:'text/plain'}));a.download='passes.txt';a.click();URL.revokeObjectURL(a.href)
+}
+async function refresh(){
+ if(busy)return
+ busy=true
+ try{
+ const s=await api('state')
+ offset=s.now-Date.now();state=s
+ const k=JSON.stringify([s.round,s.open,s.voted,s.guest,s.admin])
+ if(key!==k){$('view').innerHTML=render(s);key=k;$('msg').textContent=''}
+ if($('count'))$('count').textContent=s.total+' ballots received'
+ if($('tally'))$('tally').innerHTML=s.choices.map((n,i)=>esc(n)+' · '+s.counts[i]).join('<br>')
+ tick()
+ if($('msg').textContent==='Reconnecting…')$('msg').textContent=''
+ }catch{$('msg').textContent='Reconnecting…'}finally{busy=false}
+}
+document.onclick=async e=>{
+ const a=e.target.dataset.act
+ if(!a)return
+ if(a==='vote'&&(!$('pick').value||!confirm('Submit for '+state.choices[$('pick').value]+'? This is final.')))return
+ if(['clear','close'].includes(a)&&!confirm(e.target.textContent+'?'))return
+ const b={round:state.round??null}
+ for(let f of ['title','names','size','minutes','code','pick'])if($(f))b[f]=['size','minutes','pick'].includes(f)?Number($(f).value):$(f).value
+ e.target.disabled=true
+ try{await api(a,b);if(a==='start')sessionStorage.roster=b.names;if(a==='clear'||a==='logout')sessionStorage.removeItem('roster');location.reload()}
+ catch(err){$('msg').textContent=err.message;e.target.disabled=false}
+}
+refresh();setInterval(refresh,2500);setInterval(tick,250)
+</script></html>
