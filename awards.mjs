@@ -1,4 +1,7 @@
 const id=()=>crypto.randomUUID()
+const cleanName=x=>typeof x==='string'?x.normalize('NFKC').trim().replace(/\s+/g,' '):''
+const validName=x=>x.length<=80&&/[\p{L}\p{N}]/u.test(x)&&!/[\p{Cc}\p{Cf}]/u.test(x)
+const nameKey=x=>cleanName(x).toLowerCase()
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
 function redirect(location,key,value,age){
  return new Response(null,{status:302,headers:{location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','Set-Cookie':'__Host-'+key+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+age}})
@@ -51,18 +54,21 @@ export class Stage {
    if(!s)return reply({admin,guest:false,now})
    const {title,phase,end,round,winner,choices,counts,used,history}=s
    return reply({admin,guest,now,title,phase,end,round,winner,open,total:used.length,voted:used.includes(code),
-    choices,
+    choices:admin||phase!=='Nominations'?choices:[],
     ...(admin?{counts,codes:s.codes,history}:{})})
   }
   if(action==='join')return guest?redirect('/social-night-awards','pass',code,43200):fail('Check your pass.')
   if(action==='nominate'){
-   const name=typeof b.name==='string'?b.name.normalize('NFKC').trim().replace(/\s+/g,' '):''
-   if(!name||name.length>80||!/[\p{L}\p{N}]/u.test(name)||/[\p{Cc}\p{Cf}]/u.test(name))return fail('Enter your name (up to 80 characters).')
-   const nominationKey='name:'+name.toLowerCase()
-   if(!open||s.phase!=='Nominations'||b.round!==s.round||!Number.isInteger(b.pick)||!s.choices[b.pick])return fail('Nomination unavailable. Refresh to check the current round.')
+   if(!open||s.phase!=='Nominations'||b.round!==s.round)return fail('Nomination unavailable. Refresh to check the current round.')
+   const name=cleanName(b.name), nominee=cleanName(b.nominee)
+   if(!validName(name))return fail('Enter your name (up to 80 characters).')
+   if(!validName(nominee))return fail('Enter the nominee’s name (up to 80 characters).')
+   const nominationKey='name:'+nameKey(name)
    if(s.used.includes(nominationKey))return fail('This name has already submitted a nomination for this award.')
+   let pick=s.choices.findIndex(n=>nameKey(n)===nameKey(nominee))
+   if(pick===-1){pick=s.choices.push(nominee)-1;s.counts[pick]=0}
    s.used.push(nominationKey)
-   s.counts[b.pick]++
+   s.counts[pick]++
   }else if(action==='vote'){
    if(!open||s.phase==='Nominations'||!guest||b.round!==s.round||s.used.includes(code)||!Number.isInteger(b.pick)||!s.choices[b.pick])return fail('Ballot unavailable. Refresh to check your vote.')
    s.used.push(code)
@@ -76,11 +82,10 @@ export class Stage {
    else{
     if(open)return fail('Close this round first.')
     if(action==='start'&&(!s||s.winner)){
-     const roster=String(b.names??'').split('\n').map(x=>x.trim()).filter(Boolean)
      const title=String(b.title??'').trim()
-     if(!title||title.length>100||roster.length<2||roster.length>500||roster.some(x=>x.length>80)||new Set(roster.map(x=>x.toLowerCase())).size!==roster.length)return fail('Enter a title and 2 to 500 distinct names.')
+     if(!title||title.length>100)return fail('Enter an award title (up to 100 characters).')
      if(!s&&(!Number.isInteger(b.size)||b.size<2||b.size>500))return fail('Choose 2 to 500 passes.')
-     s={title,roster,choices:roster,phase:'Nominations',history:s?.history??[],codes:s?.codes??Array.from({length:b.size},()=>id().slice(0,8).toUpperCase())}
+     s={title,choices:[],phase:'Nominations',history:s?.history??[],codes:s?.codes??Array.from({length:b.size},()=>id().slice(0,8).toUpperCase())}
      if(new Set(s.codes).size!==s.codes.length)return fail('Retry pass generation.')
     }else if(action==='advance'&&s&&!s.winner){
      const rank=s.choices.map((name,i)=>({name,n:s.counts[i]})).filter(x=>x.n).sort((a,b)=>b.n-a.n)

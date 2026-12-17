@@ -32,7 +32,7 @@ function render(s){
   if(s.codes)x+='<details><summary>Guest passes ('+s.codes.length+')</summary>Guest passes are only needed for final and runoff voting.<textarea readonly rows=6>'+s.codes.join('\n')+'</textarea><button onclick="download()">Download passes</button></details>'
   if(!s.winner&&s.title)x+='<details><summary>Host counts</summary><div id=tally></div></details>'
   if(s.history?.length)x+='<p>'+s.history.map(a=>esc(a.title)+' · '+esc(a.winner)).join('<br>')+'</p>'
-  if(!s.title||s.winner)x+='<label>Award<input id=title maxlength=100 placeholder="Best dressed"></label><label>Nominees, one per line<textarea id=names rows=5>'+esc(sessionStorage.roster||'')+'</textarea></label>'+(!s.codes?'<label>Guest passes<input id=size type=number value=100></label>':'')
+  if(!s.title||s.winner)x+='<label>Award<input id=title maxlength=100 placeholder="Best dressed"></label>'+(!s.codes?'<label>Guest passes<input id=size type=number value=100></label>':'')
   if(!s.open)x+='<label>Minutes for the next round<input type=number id=minutes min=1 max=120 value=3></label>'
   let action=s.open?'close':!s.title||s.winner?'start':'advance'
   let label=s.open?'Close early':action==='start'?'Start nominations':!s.total?'Reopen round':s.phase==='Nominations'?'Start final vote':s.counts.filter(n=>n===Math.max(...s.counts)).length>1?'Start runoff':'Reveal winner'
@@ -43,7 +43,7 @@ function render(s){
  if(s.phase==='Nominations'){
   if(!s.open)return x+'Nominations are closed. Wait for the next round.'
   if(sessionStorage.getItem('nominationRound')===s.round)return x+'✓ Nomination recorded. Wait for the next round.'
-  return x+'<label>Your name<input id=name maxlength=80 autocomplete=name placeholder="Enter your name"></label><label>Who are you nominating?<select id=pick><option value="">Select a nominee…</option>'+s.choices.map((n,i)=>'<option value='+i+'>'+esc(n)+'</option>').join('')+'</select></label><button data-act=nominate>Submit nomination</button>'
+  return x+'<label>Your name<input id=name maxlength=80 autocomplete=name placeholder="Enter your name"></label><label>Nominee’s name<input id=nominee maxlength=80 autocomplete=off placeholder="Enter their full name"></label><button data-act=nominate>Submit nomination</button>'
  }
  if(!s.open&&!s.voted)return x+'Round closed. Wait here for the next round.'
  if(!s.guest)return x+'<label>Enter your private guest pass<input id=code maxlength=8 autocomplete=off></label><button data-act=join>Join event</button>'
@@ -72,14 +72,16 @@ document.onclick=async e=>{
  if(!a)return
  if(a==='nominate'||a==='vote'){
   if(a==='nominate'&&!$('name').value.trim()){$('msg').textContent='Enter your name.';$('name').focus();return}
-  if(!$('pick').value){$('msg').textContent='Choose a name.';$('pick').focus();return}
-  if(!confirm('Submit for '+state.choices[$('pick').value]+'? This is final.'))return
+  const field=a==='nominate'?$('nominee'):$('pick')
+  if(!field.value.trim()){$('msg').textContent=a==='nominate'?'Enter the nominee’s name.':'Choose a name.';field.focus();return}
+  const choice=a==='nominate'?field.value.trim():state.choices[field.value]
+  if(!confirm('Submit for '+choice+'? This is final.'))return
  }
  if(['clear','close'].includes(a)&&!confirm(e.target.textContent+'?'))return
  const b={round:state.round??null}
- for(let f of ['title','names','size','minutes','code','pick','name'])if($(f))b[f]=['size','minutes','pick'].includes(f)?Number($(f).value):$(f).value
+ for(let f of ['title','size','minutes','code','pick','name','nominee'])if($(f))b[f]=['size','minutes','pick'].includes(f)?Number($(f).value):$(f).value
  e.target.disabled=true
- try{await api(a,b);if(a==='nominate')sessionStorage.setItem('nominationRound',b.round);if(a==='start')sessionStorage.roster=b.names;if(a==='clear'||a==='logout')sessionStorage.removeItem('roster');location.reload()}
+ try{await api(a,b);if(a==='nominate')sessionStorage.setItem('nominationRound',b.round);if(a==='clear')sessionStorage.removeItem('nominationRound');location.reload()}
  catch(err){$('msg').textContent=err.message;e.target.disabled=false}
 }
 refresh();setInterval(refresh,2500);setInterval(tick,250)
