@@ -51,12 +51,20 @@ export class Stage {
    if(!s)return reply({admin,guest:false,now})
    const {title,phase,end,round,winner,choices,counts,used,history}=s
    return reply({admin,guest,now,title,phase,end,round,winner,open,total:used.length,voted:used.includes(code),
-    choices:admin||guest||phase!=='Nominations'?choices:[],
+    choices,
     ...(admin?{counts,codes:s.codes,history}:{})})
   }
   if(action==='join')return guest?redirect('/social-night-awards','pass',code,43200):fail('Check your pass.')
-  if(action==='vote'){
-   if(!open||!guest||b.round!==s.round||s.used.includes(code)||!Number.isInteger(b.pick)||!s.choices[b.pick])return fail('Ballot unavailable. Refresh to check your vote.')
+  if(action==='nominate'){
+   const name=typeof b.name==='string'?b.name.normalize('NFKC').trim().replace(/\s+/g,' '):''
+   if(!name||name.length>80||!/[\p{L}\p{N}]/u.test(name)||/[\p{Cc}\p{Cf}]/u.test(name))return fail('Enter your name (up to 80 characters).')
+   const nominationKey='name:'+name.toLowerCase()
+   if(!open||s.phase!=='Nominations'||b.round!==s.round||!Number.isInteger(b.pick)||!s.choices[b.pick])return fail('Nomination unavailable. Refresh to check the current round.')
+   if(s.used.includes(nominationKey))return fail('This name has already submitted a nomination for this award.')
+   s.used.push(nominationKey)
+   s.counts[b.pick]++
+  }else if(action==='vote'){
+   if(!open||s.phase==='Nominations'||!guest||b.round!==s.round||s.used.includes(code)||!Number.isInteger(b.pick)||!s.choices[b.pick])return fail('Ballot unavailable. Refresh to check your vote.')
    s.used.push(code)
    s.counts[b.pick]++
   }else{
