@@ -1,18 +1,12 @@
 {
-  "name": "liospov-party-games",
+  "name": "liospov-social-night-preview",
   "compatibility_date": "2026-12-11",
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
   },
-  "routes": [
-    {
-      "pattern": "partygames.liospov.com",
-      "custom_domain": true
-    }
-  ],
   "main": "awards.mjs",
   "durable_objects": {
     "bindings": [
